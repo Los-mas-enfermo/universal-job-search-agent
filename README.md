@@ -10,17 +10,28 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `Job_AgentV3.md` — Core agent specification supporting **SEARCH MODE**, **PREP MODE**, and **APPLY MODE**, interactive mode/parameter prompts, safety guardrails, and DOM/form-filling rules.
 * `Apply_Resume_slicerV1.md` — Candidate profile and canonical resume template covering identity/contact details, work authorization and screening defaults, voluntary EEO self-identification, career identity/credentials, and full resume text.
 * `Resume_CoverLetterGenerator.md` - Will take the URL from the job posting and tailor your resume for that job posting and to increase the ATS score.  Will also generate a cover letter, specific to the job posting.
+* `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
+* `Application_Tracker.csv` — Column template for your application log.
+* `NOTICE` — Credit and license for material adapted from AIHawk.
 * `README.md` — Repository overview and usage guide.
 
 ## Operating Modes (`Job_AgentV3.md`)
 
-* **SEARCH MODE:** Prompts for target job titles/industries, work arrangement preference (remote, hybrid, on-site, or open), location/commute rules, compensation floor, and credentials/skills; searches prioritized boards (`remoterocketship.com`, `weworkremotely.com`) and expands to other relevant boards/direct career pages; returns a Markdown table of active listings with direct links.
+* **SEARCH MODE:** Prompts for target job titles/industries, work arrangement preference (remote, hybrid, on-site, or open), location/commute rules, compensation floor, and credentials/skills; searches prioritized boards (`remoterocketship.com`, `weworkremotely.com`) and expands to other relevant boards/direct career pages; drops closed and duplicate postings; and returns a Markdown table ranked by a 1–5 fit score, with gaps, open/unverified status, and direct links.
 * **PREP MODE:** Reviews a job posting URL or job description against `Apply_Resume_slicerV1.md` to summarize the role, evaluate alignment/gaps, and draft factual talking points and application answers.
-* **APPLY MODE:** Works from a job posting URL or active form (or falls back to a copy/paste answer sheet when no browser tool is available), navigates multi-step/embedded ATS forms using verified profile/resume data, pauses at auth/CAPTCHA screens or missing required fields, and stops before clicking final `Submit Application`.
+* **APPLY MODE:** Works from a job posting URL or active form (or falls back to a copy/paste answer sheet when no browser tool is available), navigates multi-step/embedded ATS forms using verified profile/resume data, pauses at auth/CAPTCHA screens or missing required fields, and stops before clicking final `Submit Application`. After you submit, it can check whether the page confirmed receipt and update your log.
 
 ## How to Use
 
-0. Use the `Resume_CoverLetterGenerator.md` script to generate a tailored resume to the job posting.
-1. Fill in `Apply_Resume_slicerV1.md` with your personal details, screening defaults, and canonical resume text (keep sensitive/personal copies local if you prefer not to publish them publicly).
-2. Load `Resume_CoverLetterGenerator.md`,`Job_AgentV3.md` and `Apply_Resume_slicerV1.md` into your AI prompt or agent environment.
-3. Specify a mode (`SEARCH`, `PREP`, or `APPLY`) or let `Job_AgentV3.md` prompt you to choose how you want to run it.
+1. Create a `private/` folder and copy `Apply_Resume_slicerV1.md` and `Application_Tracker.csv` into it. The folder is git-ignored, so your personal details stay out of this public repository.
+2. Fill in `private/Apply_Resume_slicerV1.md` with your personal details, screening defaults, search preferences, and canonical resume text.
+3. Load `Job_AgentV3.md`, `ATS_Playbooks.md`, `Resume_CoverLetterGenerator.md`, and your filled-in profile into your AI prompt or agent environment.
+4. Run **SEARCH** to find roles, then **PREP** on the ones you like.
+5. Use `Resume_CoverLetterGenerator.md` to tailor a resume and cover letter. Resolve any `[insert metric]` placeholders, then save the resume as PDF or DOCX and set its path in your profile.
+6. Run **APPLY**, review the form, and click submit yourself.
+
+You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you to choose.
+
+## Credits
+
+The ATS playbooks and several search and form-filling practices are adapted from [AIHawk / Jobs_Applier_AI_Agent](https://github.com/feder-cr/Jobs_Applier_AI_Agent) (MIT; see `NOTICE`). Unlike AIHawk, this agent does not submit applications, guess missing answers, click CAPTCHAs, create accounts, or read your email.
