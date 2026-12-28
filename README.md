@@ -1,15 +1,21 @@
-# universal-job-search-agent
-Job Search Agent for All the Things
-
 # Job Search & Application Agent
 
-A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate profile template (`Apply_Resume_slicerV1.md`) for searching active job openings, preparing tailored application answers, and assisting with form population across industries—without submitting final applications without explicit human confirmation.
+Helps you search for jobs, check your fit, tailor a resume and cover letter, answer application questions and track what you sent. It never submits an application. You make the final click.
+
+There are four ways to use it:
+
+| | What it needs | Where to start |
+|---|---|---|
+| Claude app (`claude/`) | A Claude account, and the Claude desktop app if you want your work saved | [App (Claude version)](#app-claude-version) |
+| No-AI app (`no-ai/`) | A Windows PC | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| Any-model app (`any-llm/`) | A Windows PC and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| Agent files (the `.md` files) | Any AI chat or agent that can read files | [Using the agent files](#using-the-agent-files) |
 
 ## Repository Contents
 
 * `Job_AgentV3.md` — Core agent specification supporting **SEARCH MODE**, **PREP MODE**, and **APPLY MODE**, interactive mode/parameter prompts, safety guardrails, and DOM/form-filling rules.
-* `Apply_Resume_slicerV1.md` — Candidate profile and canonical resume template covering identity/contact details, work authorization and screening defaults, voluntary EEO self-identification, career identity/credentials, and full resume text.
-* `Resume_CoverLetterGenerator.md` - Will take the URL from the job posting and tailor your resume for that job posting and to increase the ATS score.  Will also generate a cover letter, specific to the job posting.
+* `Apply_Resume_slicerV1.md` — Candidate profile and canonical resume template covering identity/contact details, work authorization and screening defaults, voluntary EEO self-identification, career identity/credentials, full resume text, search preferences, and a bank of approved answers.
+* `Resume_CoverLetterGenerator.md` — Tailors your resume to one or more job postings, using only facts you supplied, and writes a cover letter for each.
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
 * `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App (Claude version)** below.
@@ -18,15 +24,18 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `shared/` — Code and file readers that `no-ai/` and `any-llm/` both use. Keep it beside them.
 * `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
+* `LICENSE` — MIT license for this project.
 * `README.md` — Repository overview and usage guide.
 
 ## Operating Modes (`Job_AgentV3.md`)
 
-* **SEARCH MODE:** Prompts for target job titles/industries, work arrangement preference (remote, hybrid, on-site, or open), location/commute rules, compensation floor, and credentials/skills; searches prioritized boards (`remoterocketship.com`, `weworkremotely.com`) and expands to other relevant boards/direct career pages; drops closed and duplicate postings; and returns a Markdown table ranked by a 1–5 fit score, with gaps, open/unverified status, and direct links.
+* **SEARCH MODE:** Prompts for target job titles/industries, work arrangement preference (remote, hybrid, on-site, or open), location/commute rules, compensation floor, credentials/skills, and exclusions; searches prioritized boards (`remoterocketship.com`, `weworkremotely.com`) and expands to other relevant boards/direct career pages; drops closed and duplicate postings; and returns a Markdown table ranked by a 1–5 fit score, with gaps, open/unverified status, and direct links.
 * **PREP MODE:** Reviews a job posting URL or job description against `Apply_Resume_slicerV1.md` to summarize the role, evaluate alignment/gaps, and draft factual talking points and application answers.
 * **APPLY MODE:** Works from a job posting URL or active form (or falls back to a copy/paste answer sheet when no browser tool is available), navigates multi-step/embedded ATS forms using verified profile/resume data, pauses at auth/CAPTCHA screens or missing required fields, and stops before clicking final `Submit Application`. After you submit, it can check whether the page confirmed receipt and update your log.
 
-## How to Use
+## Using the agent files
+
+The apps below don't need these steps.
 
 1. Create a `private/` folder and copy `Apply_Resume_slicerV1.md` and `Application_Tracker.csv` into it. The folder is git-ignored, so your personal details stay out of this public repository.
 2. Fill in `private/Apply_Resume_slicerV1.md` with your personal details, screening defaults, search preferences, and canonical resume text.
@@ -39,7 +48,7 @@ You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you t
 
 ## App (Claude version)
 
-`claude/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user` (only to move data saved online by earlier versions).
+`claude/index.html` is built to run as a [Claude](https://claude.ai) artifact, so it has to be published as one in your own Claude account first. It needs the artifact capabilities `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user` (only to move data saved online by earlier versions).
 
 **Your data stays on your computer.** Open the artifact in the Claude desktop app and choose **Install as app**. The installed app saves your profile, search and jobs as files in a `JobSearchAgent` folder inside your user folder, and nowhere online. The first time, and after each update, it asks for full access so it can write that folder. The files are not encrypted, and there is no other copy unless you back up the folder.
 
@@ -51,10 +60,10 @@ The file contains no personal data. Profiles and applications live in the `JobSe
 
 ## Versions that don't need Claude
 
-Both run on a Windows PC with nothing to install and no Claude account.
+Both are made for a Windows PC, with nothing to install and no Claude account. They are new: job board search was checked against the live boards, but neither app has been confirmed yet on a real Windows PC, or `any-llm` with a real AI model.
 
 1. On GitHub, choose **Code**, then **Download ZIP**. Right-click the ZIP and choose **Extract All**.
-2. Open the `no-ai` or `any-llm` folder and double-click `Start.cmd`. Windows may warn about a downloaded file. The app opens in your browser.
+2. Open the `no-ai` or `any-llm` folder and double-click `Start.cmd`. Windows may warn about a downloaded file. The app opens in your browser. For `any-llm`, choose your model under **AI model** first.
 3. Keep the small black window open while you use the app, and close it to stop.
 
 | | `no-ai` | `any-llm` |
@@ -69,7 +78,7 @@ Both run on a Windows PC with nothing to install and no Claude account.
 
 **Models for `any-llm`:** Ollama or LM Studio on your own computer; OpenAI, Anthropic, Google Gemini, OpenRouter or any OpenAI-compatible address with a key; or any chat website by copy and paste, with no key.
 
-**Your data** is saved in the same `JobSearchAgent` folder in your user folder as the Claude version, so your profile and jobs appear in all of them. Use one at a time. Nothing is saved online, and:
+**Your data** is saved in the same `JobSearchAgent` folder in your user folder as the Claude version, so your profile and jobs appear in all of them. Use one at a time: `no-ai` and `any-llm` can't run together. Nothing is saved online, and:
 
 * Job boards may receive your job titles.
 * With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
