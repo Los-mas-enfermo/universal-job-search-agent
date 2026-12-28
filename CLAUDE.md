@@ -3,14 +3,14 @@
 Two things live here and must stay in step:
 
 1. **The agent specs**: `Job_AgentV3.md`, `ATS_Playbooks.md`, `Resume_CoverLetterGenerator.md`, `Apply_Resume_slicerV1.md`, `Application_Tracker.csv`.
-2. **The app**: `app/index.html`, which turns those specs into a working page. The live copy is the Claude artifact titled "Job search agent".
+2. **The Claude app**: `claude/index.html`, which turns those specs into a working page. The live copy is the Claude artifact titled "Job search agent".
 
 ## Every change goes to both copies of the app
 
-The live artifact and `app/index.html` do not sync by themselves. When the user asks for a change to the app, in any chat:
+The live artifact and `claude/index.html` do not sync by themselves. When the user asks for a change to the app, in any chat:
 
-1. Read the live artifact first. If it differs from `app/index.html`, keep the live changes and bring them into the repo.
-2. Edit `app/index.html` and test it.
+1. Read the live artifact first. If it differs from `claude/index.html`, keep the live changes and bring them into the repo.
+2. Edit `claude/index.html` and test it.
 3. Update the existing live artifact with the same file. Do not create a second artifact. Keep its capabilities: `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user`. `db` is there only so `online`, `bring` and `A.forget` can move data saved by earlier versions to the computer and delete it. Never write to it.
 4. Commit the same file to a branch and push it. Do not push to `main` or merge unless the user says so.
 5. Tell the user what changed in each place. If one copy could not be updated, say so plainly.
@@ -19,7 +19,7 @@ The live artifact and `app/index.html` do not sync by themselves. When the user 
 
 When a rule changes in one, change it in the other in the same commit.
 
-| Spec | Where it lives in `app/index.html` |
+| Spec | Where it lives in `claude/index.html` |
 |---|---|
 | Search, Prep, and Apply rules in `Job_AgentV3.md` | The prompts in `A.search`, `A.lookup`, `A.fit`, `A.answers`, and the Apply view `jApply` |
 | Statuses in `Job_AgentV3.md` | `STATUS` and `GROUPS`. The app adds Saved, Interviewing, Offer, and Not selected |
