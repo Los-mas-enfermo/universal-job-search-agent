@@ -6,7 +6,7 @@ export async function boot(app,port){
   const data=mkdtempSync(join(tmpdir(),'job-search-')),windows=process.env.SERVER?process.env.SERVER==='windows':process.platform==='win32';
   const launcher=readFileSync(join(root,windows?`windows/start-${app}.cmd`:`macos/start-${app}.command`),'utf8');
   if(!launcher.includes(app))throw new Error('the launcher starts something else');
-  const[cmd,args]=windows?[process.env.POWERSHELL||'powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File',join(root,'windows/server.ps1'),'-App',app,'-Port',port,'-Data',data,'-NoBrowser']]:['perl',[join(root,'macos/server.pl'),'--app',app,'--port',port,'--data',data,'--no-browser']];
+  const[cmd,args]=windows?[process.env.POWERSHELL||'powershell',['-NoProfile','-ExecutionPolicy','Bypass','-File',join(root,'windows/server.ps1'),'-App',app,'-Port',port,'-Data',data,'-NoBrowser']]:[existsSync('/usr/bin/perl')?'/usr/bin/perl':'perl',[join(root,'macos/server.pl'),'--app',app,'--port',port,'--data',data,'--no-browser']];
   const p=spawn(cmd,args.map(String),{stdio:['ignore','pipe','pipe']});let out='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>out+=d);p.on('error',e=>out+=e.message);p.on('exit',(c,g)=>out+=`\nstopped with ${g||c}`);
   const base=`http://localhost:${port}`;
   for(let i=0;i<120;i++){try{const r=await fetch(base+'/ping');if(await r.text()==='job-search-agent '+app){

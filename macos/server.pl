@@ -29,6 +29,9 @@ my $root    = dirname(dirname(abs_path($0)));
 my $address = "http://localhost:$port/";
 $| = 1;
 umask 077;
+# A browser that leaves early must not stop the app. This comes before the check below, because macOS can
+# report a connection to an empty port as made, and writing to it would then end the program.
+$SIG{PIPE} = 'IGNORE';
 
 sub open_app { system('open', $address) unless $no_browser }
 
@@ -38,6 +41,7 @@ if (my $s = IO::Socket::INET->new(PeerAddr => '127.0.0.1', PeerPort => $port, Ti
     my $reply = '';
     eval { local $SIG{ALRM} = sub { die }; alarm 3; local $/; $reply = <$s> // ''; alarm 0 };
     alarm 0;
+    close $s;
     if ($reply =~ /job-search-agent (\S+)/) {
         if ($1 eq $app) { open_app(); print "The app was already running, so it was opened in your browser. You can close this window.\n"; exit 0 }
         print "The other version of the job search app is running. Close its window first, then start this one.\n";
@@ -343,7 +347,6 @@ sub route {
 
 print "\n  The job search app is running at $address\n  Your data is saved in $data\n\n  Keep this window open while you use the app. Close it to stop.\n\n";
 open_app();
-$SIG{PIPE} = 'IGNORE';
 $SIG{CHLD} = sub { local ($!, $?); 1 while waitpid(-1, WNOHANG) > 0 };
 # Each request runs in its own process, so saving still works during a long AI answer.
 while (1) {

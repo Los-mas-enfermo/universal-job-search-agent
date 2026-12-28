@@ -23,16 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - if: runner.os == 'macOS'
-        name: Temporary look at why the Mac server does not start
-        run: |
-          which -a perl; perl -v | sed -n 2p; /usr/bin/perl -v | sed -n 2p; ls -la /etc/hosts; cat /etc/hosts
-          for P in /usr/bin/perl perl; do
-            $P macos/server.pl --app no-ai --port 8790 --data /tmp/d1 --no-browser > /tmp/o 2>&1 & 
-            I=$!; sleep 5; echo "== $P"; cat /tmp/o; ps -o pid,stat,command -p $I
-            curl -sv -m 5 http://localhost:8790/ping 2>&1 | head -30
-            sample $I 1 2>/dev/null | sed -n '1,60p'; lsof -nP -p $I | tail -8; kill $I; sleep 1
-          done
       - run: node --test tests/server.test.mjs
       - run: npm install --no-save --no-package-lock playwright@1.56.0
       - if: matrix.browser == 'webkit'
