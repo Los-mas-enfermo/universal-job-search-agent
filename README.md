@@ -12,6 +12,7 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `Resume_CoverLetterGenerator.md` - Will take the URL from the job posting and tailor your resume for that job posting and to increase the ATS score.  Will also generate a cover letter, specific to the job posting.
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
+* `app/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App** below.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `README.md` — Repository overview and usage guide.
 
@@ -31,6 +32,14 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 6. Run **APPLY**, review the form, and click submit yourself.
 
 You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you to choose.
+
+## App
+
+`app/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `db`, `user`, `downloads`, and `sample` with `webSearch: true`.
+
+Opened straight from this repository or hosted elsewhere (GitHub Pages, for example), the page loads, but **nothing is saved** and the search, fit check, writing, and download features are unavailable, because Claude provides them.
+
+The file contains no personal data. Profiles and applications live in the artifact's private storage. Keep any files you export from it in `private/`.
 
 ## Credits
 
