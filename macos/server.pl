@@ -22,10 +22,12 @@ use POSIX qw(:sys_wait_h);
 use Socket qw(getaddrinfo getnameinfo NI_NUMERICHOST NIx_NOSERV SOCK_STREAM inet_pton AF_INET AF_INET6);
 use Time::HiRes ();
 
+my $self = abs_path($0);
+if (@ARGV == 2 && $ARGV[0] eq '--lookup') { print "$_\n" for find_ips($ARGV[1]); exit 0 }
 my ($app, $port, $data, $no_browser) = ('', 8755, "$ENV{HOME}/JobSearchAgent", 0);
 GetOptions('app=s' => \$app, 'port=i' => \$port, 'data=s' => \$data, 'no-browser' => \$no_browser) or exit 2;
 die "Choose --app no-ai or --app any-llm\n" unless $app =~ /^(?:no-ai|any-llm)$/;
-my $root    = dirname(dirname(abs_path($0)));
+my $root    = dirname(dirname($self));
 my $address = "http://localhost:$port/";
 $| = 1;
 umask 077;
@@ -137,7 +139,15 @@ sub private_ip {
     # Only 2000::/3 is public internet, and 2002::/16 can wrap a private IPv4 address
     return ($b[0] & 0xE0) != 0x20 || ($b[0] == 0x20 && $b[1] == 0x02);
 }
+# macOS ends a forked program that looks names up itself, so a fresh one does it
 sub lookup {
+    my $host = shift;
+    open my $p, '-|', $^X, $self, '--lookup', $host or die "Couldn't look up $host: $!\n";
+    chomp(my @ips = <$p>);
+    close $p;
+    return @ips;
+}
+sub find_ips {
     my $host = shift;
     $host =~ s/^\[(.*)\]$/$1/;
     my ($err, @found) = getaddrinfo($host, '', { socktype => SOCK_STREAM });
