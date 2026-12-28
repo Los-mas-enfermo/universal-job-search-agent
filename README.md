@@ -11,24 +11,36 @@ There are four ways to use it:
 | Any-model app (`any-llm/`) | A Windows PC or a Mac, and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
 | Agent files (the `.md` files) | Any AI chat or agent that can read files | [Using the agent files](#using-the-agent-files) |
 
-## Repository Contents
+## What's in here
 
-* `Job_AgentV3.md` — Core agent specification supporting **SEARCH MODE**, **PREP MODE**, and **APPLY MODE**, interactive mode/parameter prompts, safety guardrails, and DOM/form-filling rules.
-* `Apply_Resume_slicerV1.md` — Candidate profile and canonical resume template covering identity/contact details, work authorization and screening defaults, voluntary EEO self-identification, career identity/credentials, full resume text, search preferences, and a bank of approved answers.
-* `Resume_CoverLetterGenerator.md` — Tailors your resume to one or more job postings, using only facts you supplied, and writes a cover letter for each.
-* `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
-* `Application_Tracker.csv` — Column template for your application log.
-* `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App (Claude version)** below.
-* `windows/` — What a Windows PC needs to start the no-AI and any-model apps. See **Versions that don't need Claude** below.
-* `macos/` — The same for a Mac.
-* `no-ai/` — The pages of the app with no AI at all, the same on Windows and Mac.
-* `any-llm/` — The pages of the app with the AI model of your choice, on your computer or online.
-* `shared/` — Code and file readers that both apps use. Keep all of these folders together.
-* `tests/` — Checks for the no-AI and any-model apps. GitHub runs them on Windows and Mac machines, as set up in `.github/workflows/test.yml`.
-* `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
-* `NOTICE` — Credit and license for material adapted from AIHawk.
-* `LICENSE` — MIT license for this project.
-* `README.md` — Repository overview and usage guide.
+### Folders
+
+Each folder has a short README of its own that says more.
+
+| Folder | What it's for |
+|---|---|
+| [`windows`](windows) | **Start here on a Windows PC.** Double-click a file in here to open the no-AI or any-model app. |
+| [`macos`](macos) | **Start here on a Mac.** The same two apps, started the Mac way. |
+| [`claude`](claude) | The app that runs inside Claude. |
+| [`no-ai`](no-ai) | The app that works without any AI. You start it from `windows` or `macos`. |
+| [`any-llm`](any-llm) | The app that uses an AI model you choose. You start it from `windows` or `macos`. |
+| [`shared`](shared) | Parts that the no-AI and any-model apps both need. There's nothing to open here. |
+| [`tests`](tests) | Automatic checks that those two apps still work. You can ignore this one. |
+
+If you download the project, keep all the folders together. The no-AI and any-model apps won't start without the others.
+
+### Files
+
+| File | What it's for |
+|---|---|
+| [`Job_AgentV3.md`](Job_AgentV3.md) | The main instructions for an AI agent: how to search, prepare and fill in applications, and what it must never do. |
+| [`Apply_Resume_slicerV1.md`](Apply_Resume_slicerV1.md) | A blank profile to fill in: contact details, work authorization, resume, what you're looking for and answers you've approved. |
+| [`Resume_CoverLetterGenerator.md`](Resume_CoverLetterGenerator.md) | Instructions for tailoring your resume and writing a cover letter for each job, using only facts you supplied. |
+| [`ATS_Playbooks.md`](ATS_Playbooks.md) | How to tell when a job has closed, and tips for the application forms on 14 hiring sites, such as Greenhouse, Lever and Workday. |
+| [`Application_Tracker.csv`](Application_Tracker.csv) | A blank spreadsheet for keeping track of your applications. |
+| [`CLAUDE.md`](CLAUDE.md) | Rules Claude follows when it changes this project. |
+| [`NOTICE`](NOTICE) | Credit and license for the parts adapted from AIHawk. |
+| [`LICENSE`](LICENSE) | The license for this project (MIT). |
 
 ## Operating Modes (`Job_AgentV3.md`)
 

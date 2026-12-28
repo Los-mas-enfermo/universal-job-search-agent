@@ -41,7 +41,7 @@ When a rule changes in one, change it in the others in the same commit. The tabl
 
 A change to how the Claude app looks or works usually belongs in these versions too. Say so if you leave it out.
 
-Update `README.md` when the files or features it describes change.
+Update `README.md` when the files or features it describes change. Each main folder also has a short `README.md` for people who open it on GitHub. Keep those in plain language, and leave setup steps in the main one. Don't add one to `.github/`, because GitHub would show it in place of the main README.
 
 ## Rules that do not change without the user asking
 
