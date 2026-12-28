@@ -12,6 +12,8 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `Resume_CoverLetterGenerator.md` - Will take the URL from the job posting and tailor your resume for that job posting and to increase the ATS score.  Will also generate a cover letter, specific to the job posting.
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
+* `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App** below.
+* `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `README.md` — Repository overview and usage guide.
 
@@ -31,6 +33,18 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 6. Run **APPLY**, review the form, and click submit yourself.
 
 You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you to choose.
+
+## App
+
+`claude/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user` (only to move data saved online by earlier versions).
+
+**Your data stays on your computer.** Open the artifact in the Claude desktop app and choose **Install as app**. The installed app saves your profile, search and jobs as files in a `JobSearchAgent` folder inside your user folder, and nowhere online. The first time, and after each update, it asks for full access so it can write that folder. The files are not encrypted, and there is no other copy unless you back up the folder.
+
+In a browser or on a phone the app still works, but **nothing is saved**. Wherever it runs, searching, checking fit, writing, drafting answers and filling fields send the text they need to Claude.
+
+Opened straight from this repository or hosted elsewhere (GitHub Pages, for example), the page loads, but **nothing is saved** and the search, fit check, writing, and download features are unavailable, because Claude provides them.
+
+The file contains no personal data. Profiles and applications live in the `JobSearchAgent` folder on your computer. Keep any files you export from it in `private/`.
 
 ## Credits
 
