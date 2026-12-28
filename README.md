@@ -12,7 +12,10 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `Resume_CoverLetterGenerator.md` - Will take the URL from the job posting and tailor your resume for that job posting and to increase the ATS score.  Will also generate a cover letter, specific to the job posting.
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
-* `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App** below.
+* `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App (Claude version)** below.
+* `no-ai/` — The app with no AI at all. See **Versions that don't need Claude** below.
+* `any-llm/` — The app with the AI model of your choice, on your computer or online.
+* `shared/` — Code and file readers that `no-ai/` and `any-llm/` both use. Keep it beside them.
 * `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `README.md` — Repository overview and usage guide.
@@ -34,7 +37,7 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 
 You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you to choose.
 
-## App
+## App (Claude version)
 
 `claude/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user` (only to move data saved online by earlier versions).
 
@@ -46,6 +49,34 @@ Opened straight from this repository or hosted elsewhere (GitHub Pages, for exam
 
 The file contains no personal data. Profiles and applications live in the `JobSearchAgent` folder on your computer. Keep any files you export from it in `private/`.
 
+## Versions that don't need Claude
+
+Both run on a Windows PC with nothing to install and no Claude account.
+
+1. On GitHub, choose **Code**, then **Download ZIP**. Right-click the ZIP and choose **Extract All**.
+2. Open the `no-ai` or `any-llm` folder and double-click `Start.cmd`. Windows may warn about a downloaded file. The app opens in your browser.
+3. Keep the small black window open while you use the app, and close it to stop.
+
+| | `no-ai` | `any-llm` |
+|---|---|---|
+| Search | Reads job boards, ranks by matching words | Reads the same boards, then your model ranks them |
+| Fit check | Shows the closest line in your resume for each requirement | Your model compares them |
+| Resume | Moves your closest bullets first, changes no facts | Your model rewrites it for the job |
+| Cover letter | A starter with a part for you to finish | Your model writes it |
+| Form questions | Looked up in your profile and answer bank | Drafted by your model |
+
+**Search** covers Remotive, Jobicy and We Work Remotely for remote jobs, The Muse for local ones, and any employer pages you list on Greenhouse, Lever or Ashby. LinkedIn, Indeed and similar sites block apps, so the page gives you links that open your search there. Coverage is narrower than the Claude version's web search.
+
+**Models for `any-llm`:** Ollama or LM Studio on your own computer; OpenAI, Anthropic, Google Gemini, OpenRouter or any OpenAI-compatible address with a key; or any chat website by copy and paste, with no key.
+
+**Your data** is saved in the same `JobSearchAgent` folder in your user folder as the Claude version, so your profile and jobs appear in all of them. Use one at a time. Nothing is saved online, and:
+
+* Job boards receive your job titles, and your location for local jobs.
+* With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
+* A key for an online model is encrypted for your Windows account and saved only on your computer.
+
 ## Credits
 
 The ATS playbooks and several search and form-filling practices are adapted from [AIHawk / Jobs_Applier_AI_Agent](https://github.com/feder-cr/Jobs_Applier_AI_Agent) (MIT; see `NOTICE`). Unlike AIHawk, this agent does not submit applications, guess missing answers, click CAPTCHAs, create accounts, or read your email.
+
+`shared/vendor/` contains unmodified copies of [docx](https://github.com/dolanmiu/docx) 8.5.0 (MIT), [mammoth](https://github.com/mwilliamson/mammoth.js) 1.8.0 (BSD-2-Clause) and [PDF.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0), each with its license.

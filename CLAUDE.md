@@ -1,9 +1,10 @@
 # Working on this project
 
-Two things live here and must stay in step:
+Three things live here and must stay in step:
 
 1. **The agent specs**: `Job_AgentV3.md`, `ATS_Playbooks.md`, `Resume_CoverLetterGenerator.md`, `Apply_Resume_slicerV1.md`, `Application_Tracker.csv`.
 2. **The Claude app**: `claude/index.html`, which turns those specs into a working page. The live copy is the Claude artifact titled "Job search agent".
+3. **The versions that run without Claude**: `no-ai/` (rules only) and `any-llm/` (any AI model). Both run on the user's Windows PC and share the code in `shared/`. They are not artifacts and have no live copy.
 
 ## Every change goes to both copies of the app
 
@@ -17,7 +18,7 @@ The live artifact and `claude/index.html` do not sync by themselves. When the us
 
 ## Keep the specs and the app in agreement
 
-When a rule changes in one, change it in the other in the same commit.
+When a rule changes in one, change it in the others in the same commit. The table is for the Claude app; the next section says where the same rules live in the other versions.
 
 | Spec | Where it lives in `claude/index.html` |
 |---|---|
@@ -28,11 +29,23 @@ When a rule changes in one, change it in the other in the same commit.
 | Fields in `Apply_Resume_slicerV1.md` | `F`, `MD`, `readMd`, and `A.mdout` |
 | Columns in `Application_Tracker.csv` | `A.csv` and `FILES.csv` |
 
+### The versions without Claude
+
+| In `claude/index.html` | In the other versions |
+|---|---|
+| `STATUS`, `GROUPS`, `SITES`, `ANY`, `F`, `MD`, `KEYS` | `shared/data.js`, the same text |
+| `readMd`, `readCsv`, `FILES`, `toDocx`, `A.csv`, `A.mdout` | `shared/files.js` |
+| The views, saving and events | `shared/core.js` and `shared/style.css` |
+| Web search in `A.search` and `A.lookup` | `shared/jobs.js`, which reads job boards directly |
+| The prompts | `any-llm/app.js`. `no-ai/match.js` has word-matching rules instead |
+
+A change to how the Claude app looks or works usually belongs in these versions too. Say so if you leave it out.
+
 Update `README.md` when the files or features it describes change.
 
 ## Rules that do not change without the user asking
 
-* Saved data stays on the user's computer. The app saves only through `desktop.fs`, to files in `~/JobSearchAgent`, and must never save to online storage, even as a fallback. Where files aren't available, it says that nothing is saved.
+* Saved data stays on the user's computer. The apps save only to files in `~/JobSearchAgent` (the Claude app through `desktop.fs`, the others through `shared/server.ps1`), and must never save to online storage, even as a fallback. Where files aren't available, it says that nothing is saved.
 * Never submit an application. The user makes the final click.
 * Never invent facts about the candidate, a job, or a link. Flag what is missing.
 * Keep the resume and contact details out of web searches, and self-identification answers out of every prompt.
@@ -47,3 +60,12 @@ Update `README.md` when the files or features it describes change.
 * The `full-access` permission is used only for that folder. Do not read other files or run programs. Every published version makes the user allow it again, so tell them.
 * Escape every value from saved data, files, or Claude with `esc()`, and link only to addresses that pass `link()`.
 * Check it at phone width and in dark mode.
+
+## Editing the versions without Claude
+
+* `shared/server.ps1` must run on Windows PowerShell 5.1 with nothing installed. Keep it plain ASCII, and avoid syntax and .NET types that only newer versions have. Keep `Start.cmd` files with CRLF line endings.
+* The server answers only `localhost`, needs the page's token for every `/api/` call, refuses links into the user's own network, and sends a saved key only to the address it was entered for. Keep those checks.
+* All versions read and write the same files in `~/JobSearchAgent`, so keep field names the same. The server refuses to overwrite a file that changed since the page read it.
+* Load nothing from the internet. The file readers are in `shared/vendor/`, unchanged from npm, with their licenses.
+* `no-ai/` must never call a model. It may reorder and look up what the user wrote, but not write new claims.
+* Job feeds have limits: Remotive allows two requests a minute, so feeds are kept for an hour. Keep the credit to each feed in the footer.
