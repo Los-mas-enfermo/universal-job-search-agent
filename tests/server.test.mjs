@@ -45,7 +45,8 @@ test('twenty saves at once keep every file whole',async()=>{
   const same=await Promise.all([...Array(8).keys()].map(i=>put('search','new',`{"i":${i}}`)));assert.equal(same.filter(x=>x.status===200).length,1);
 });
 test('reading a web page',async()=>{
-  const get=url=>s.api('fetch',{method:'POST',body:JSON.stringify({url})});
+  /* A site that is briefly down (5xx) is asked again. Every other answer counts the first time. */
+  const get=async url=>{for(let i=0;;i++){const r=await s.api('fetch',{method:'POST',body:JSON.stringify({url})});if(i===3||!(r.headers.get('x-status')>=500))return r;await pause(3000)}};
   const r=await get('https://raw.githubusercontent.com/github/gitignore/main/README.md');assert.equal(r.status,200,await r.clone().text());assert.equal(r.headers.get('x-status'),'200');assert.match(await r.text(),/GitHub’s collection/);
   assert.equal((await get('https://raw.githubusercontent.com/github/gitignore/main/none')).headers.get('x-status'),'404');
   const moved=await get('https://github.com/github/gitignore/raw/main/README.md');assert.match(moved.headers.get('x-url'),/raw\.githubusercontent/);
