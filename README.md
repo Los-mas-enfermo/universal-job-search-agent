@@ -7,8 +7,8 @@ There are four ways to use it:
 | | What it needs | Where to start |
 |---|---|---|
 | Claude app (`claude/`) | A Claude account, and the Claude desktop app if you want your work saved | [App (Claude version)](#app-claude-version) |
-| No-AI app | A Windows PC or a Mac | [Versions that don't need Claude](#versions-that-dont-need-claude) |
-| Any-model app | A Windows PC or a Mac, and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| No-AI app (`no-ai/`) | A Windows PC or a Mac | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| Any-model app (`any-llm/`) | A Windows PC or a Mac, and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
 | Agent files (the `.md` files) | Any AI chat or agent that can read files | [Using the agent files](#using-the-agent-files) |
 
 ## Repository Contents
@@ -24,7 +24,7 @@ There are four ways to use it:
 * `no-ai/` — The pages of the app with no AI at all, the same on Windows and Mac.
 * `any-llm/` — The pages of the app with the AI model of your choice, on your computer or online.
 * `shared/` — Code and file readers that both apps use. Keep all of these folders together.
-* `tests/` — Checks that GitHub runs on Windows and Mac machines.
+* `tests/` — Checks for the no-AI and any-model apps. GitHub runs them on Windows and Mac machines, as set up in `.github/workflows/test.yml`.
 * `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `LICENSE` — MIT license for this project.
@@ -103,6 +103,17 @@ For `any-llm`, choose your model under **AI model** first.
 * Job boards may receive your job titles.
 * With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
 * A key for an online model is saved only on your computer: encrypted for your account on Windows, or in your keychain on a Mac.
+
+### What has been tested
+
+GitHub starts both apps on a Windows machine (in Edge) and an Intel Mac (in WebKit, the engine behind Safari) for every pull request and every change to `main`. It checks that they open, save your work, protect your files and saved key, and can read a web page.
+
+Not tested yet:
+
+* Macs with Apple chips.
+* The Safari app itself, and the steps for allowing the start file the first time on a Mac.
+* `any-llm` with a real AI model. The checks use a stand-in.
+* A live job search inside the running app. The code that reads each job board was checked separately against live listings in December 2026.
 
 ## Credits
 
