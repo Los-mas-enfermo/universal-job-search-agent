@@ -5,6 +5,7 @@ https://github.com/feder-cr/Jobs_Applier_AI_Agent
 
   ATS_Playbooks.md adapts its site plugins (src/aihawk/plugins/) and its
   closed-posting checks (src/aihawk/liveness.py).
+  claude/index.html and shared/data.js carry the same site notes.
   Job_AgentV3.md adapts ideas from its search planning, form-filling rules,
   loop detection, and submission-result checks.
 
@@ -31,3 +32,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+shared/vendor/ holds unmodified copies of docx 8.5.0 (MIT), mammoth 1.8.0
+(BSD-2-Clause) and PDF.js 3.11.174 (Apache-2.0). Their licenses are beside them.
