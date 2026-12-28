@@ -1,3 +1,5 @@
-# Windows runs .cmd files reliably only with CRLF line endings, so keep them as they are.
+# Windows runs .cmd files reliably only with CRLF line endings, and macOS runs scripts only with LF.
 *.cmd -text
+*.command text eol=lf
+*.pl text eol=lf
 shared/vendor/* -text linguist-vendored

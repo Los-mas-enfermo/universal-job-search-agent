@@ -1,0 +1,48 @@
+name: Test the Windows and Mac versions
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            browser: msedge
+          - os: macos-latest
+            browser: webkit
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/server.test.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.0
+      - if: matrix.browser == 'webkit'
+        run: npx playwright install webkit
+      - run: node --test tests/page.test.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+      # The launchers themselves, with an empty home folder
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $p = Start-Process -FilePath cmd -ArgumentList '/c', 'windows\start-no-ai.cmd' -PassThru
+          Start-Sleep 8
+          $r = (Invoke-WebRequest -UseBasicParsing http://localhost:8755/ping).Content
+          if ("$r" -notlike '*no-ai*' -and [Text.Encoding]::UTF8.GetString($r) -notlike '*no-ai*') { exit 1 }
+          if (-not (Test-Path "$HOME\JobSearchAgent\jobs")) { exit 1 }
+          taskkill /T /F /PID $p.Id
+      - if: runner.os == 'macOS'
+        run: |
+          test -x macos/start-no-ai.command && test -x macos/start-any-llm.command
+          ./macos/start-no-ai.command & sleep 5
+          curl -s http://localhost:8755/ping | grep no-ai
+          test -d "$HOME/JobSearchAgent/jobs"
+          kill %1

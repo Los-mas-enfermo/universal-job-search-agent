@@ -5,6 +5,8 @@
   answers only this computer, saves only in the JobSearchAgent folder inside
   your user folder, and runs until its window is closed.
 
+  macos/server.pl does the same job on a Mac. Change both together.
+
   Keep this file plain ASCII. Windows PowerShell misreads anything else.
 #>
 param(
@@ -57,6 +59,7 @@ $handler = {
   $ErrorActionPreference = 'Stop'
   $req = $ctx.Request; $res = $ctx.Response
   $utf8 = New-Object Text.UTF8Encoding($false)
+  $state = @{ Streaming = $false }
 
   function Send([int]$code, [string]$type, [byte[]]$bytes) {
     $res.StatusCode = $code; $res.ContentType = $type; $res.ContentLength64 = $bytes.Length
@@ -164,7 +167,12 @@ $handler = {
   # ---------- the AI model (any-llm only) ----------
   function Get-Llm {
     $path = [IO.Path]::Combine($cfg.Data, 'any-llm.json')
-    if ([IO.File]::Exists($path)) { ConvertFrom-Json ([IO.File]::ReadAllText($path)) } else { [pscustomobject]@{ provider = ''; kind = ''; url = ''; model = ''; key = '' } }
+    if ([IO.File]::Exists($path)) {
+      $c = ConvertFrom-Json ([IO.File]::ReadAllText($path))
+      # A key saved by the Mac version stays in that Mac's keychain
+      if ($c.key -eq 'keychain') { $c.key = '' }
+      $c
+    } else { [pscustomobject]@{ provider = ''; kind = ''; url = ''; model = ''; key = '' } }
   }
   function Show-Llm($c) { Send-Json 200 @{ provider = $c.provider; kind = $c.kind; url = $c.url; model = $c.model; hasKey = [bool]$c.key } }
   function Save-Llm {
@@ -207,7 +215,7 @@ $handler = {
       $code = [int]$answer.StatusCode
       # Say what happened without letting a redirect carry the key elsewhere
       if ($code -ge 300 -and $code -lt 400) { return Send-Problem 502 'That address redirects somewhere else. Check it.' }
-      $res.StatusCode = $code; $res.ContentType = 'text/plain; charset=utf-8'; $res.SendChunked = $true
+      $res.StatusCode = $code; $res.ContentType = 'text/plain; charset=utf-8'; $res.SendChunked = $true; $state.Streaming = $true
       $in = $answer.GetResponseStream(); $buffer = New-Object byte[] 8192
       while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) { $res.OutputStream.Write($buffer, 0, $n); $res.OutputStream.Flush() }
     } finally { $r.Abort(); $answer.Close() }
@@ -248,8 +256,9 @@ $handler = {
     elseif ($path -eq '/api/llm/chat' -and $req.HttpMethod -eq 'POST') { if ((Get-Llm).kind -eq 'ollama') { Invoke-Llm '/api/chat' } else { Invoke-Llm '/chat/completions' } }
     else { Send-Problem 404 'Not found' }
   } catch {
-    # If the answer has already begun, all that is left is to end it
-    try { Send-Problem 500 (Get-Cause $_.Exception).Message } catch { $res.Abort() }
+    # An answer that has already begun is broken off, so the page knows it isn't whole
+    if ($state.Streaming) { $res.Abort() }
+    else { try { Send-Problem 500 (Get-Cause $_.Exception).Message } catch { $res.Abort() } }
   } finally { try { $res.Close() } catch { $res.Abort() } }
 }
 

@@ -1,4 +1,4 @@
-/* Talking to whichever model the person picked. Requests go through server.ps1, which holds the key and only calls the saved address. */
+/* Talking to whichever model the person picked. Requests go through the local server (windows/server.ps1 or macos/server.pl), which holds the key and only calls the saved address. */
 import{api,fail,esc,$}from'../shared/core.js';
 
 /* address, whether it needs a key, and where to get one */

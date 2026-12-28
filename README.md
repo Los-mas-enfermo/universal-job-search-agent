@@ -7,8 +7,8 @@ There are four ways to use it:
 | | What it needs | Where to start |
 |---|---|---|
 | Claude app (`claude/`) | A Claude account, and the Claude desktop app if you want your work saved | [App (Claude version)](#app-claude-version) |
-| No-AI app (`no-ai/`) | A Windows PC | [Versions that don't need Claude](#versions-that-dont-need-claude) |
-| Any-model app (`any-llm/`) | A Windows PC and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| No-AI app | A Windows PC or a Mac | [Versions that don't need Claude](#versions-that-dont-need-claude) |
+| Any-model app | A Windows PC or a Mac, and an AI model of your choice | [Versions that don't need Claude](#versions-that-dont-need-claude) |
 | Agent files (the `.md` files) | Any AI chat or agent that can read files | [Using the agent files](#using-the-agent-files) |
 
 ## Repository Contents
@@ -19,9 +19,12 @@ There are four ways to use it:
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
 * `claude/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App (Claude version)** below.
-* `no-ai/` — The app with no AI at all. See **Versions that don't need Claude** below.
-* `any-llm/` — The app with the AI model of your choice, on your computer or online.
-* `shared/` — Code and file readers that `no-ai/` and `any-llm/` both use. Keep it beside them.
+* `windows/` — What a Windows PC needs to start the no-AI and any-model apps. See **Versions that don't need Claude** below.
+* `macos/` — The same for a Mac.
+* `no-ai/` — The pages of the app with no AI at all, the same on Windows and Mac.
+* `any-llm/` — The pages of the app with the AI model of your choice, on your computer or online.
+* `shared/` — Code and file readers that both apps use. Keep all of these folders together.
+* `tests/` — Checks that GitHub runs on Windows and Mac machines.
 * `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `LICENSE` — MIT license for this project.
@@ -60,11 +63,28 @@ The file contains no personal data. Profiles and applications live in the `JobSe
 
 ## Versions that don't need Claude
 
-Both are made for a Windows PC, with nothing to install and no Claude account. They are new: job board search was checked against the live boards, but neither app has been confirmed yet on a real Windows PC, or `any-llm` with a real AI model.
+Both run on a Windows PC or a Mac, with nothing to install and no Claude account.
 
-1. On GitHub, choose **Code**, then **Download ZIP**. Right-click the ZIP and choose **Extract All**.
-2. Open the `no-ai` or `any-llm` folder and double-click `Start.cmd`. Windows may warn about a downloaded file. The app opens in your browser. For `any-llm`, choose your model under **AI model** first.
+First, on GitHub, choose **Code**, then **Download ZIP**. Then follow the steps for your computer.
+
+### On Windows
+
+1. Right-click the ZIP and choose **Extract All**.
+2. Open the `windows` folder and double-click `start-no-ai.cmd` or `start-any-llm.cmd`. Windows may warn about a downloaded file. The app opens in your browser.
 3. Keep the small black window open while you use the app, and close it to stop.
+
+### On a Mac
+
+1. Double-click the ZIP if it hasn't unzipped by itself.
+2. Open the `macos` folder and double-click `start-no-ai.command` or `start-any-llm.command`.
+3. The first time, macOS will say it can't check the file. Close that message, open **System Settings**, then **Privacy & Security**, scroll down and choose **Open Anyway**. If macOS asks whether Terminal may use the folder, allow it.
+4. The app opens in your browser. Keep the Terminal window open while you use it, and close it to stop.
+
+If Safari shows the page without its colors, update macOS or use Chrome, Edge or Firefox.
+
+For `any-llm`, choose your model under **AI model** first.
+
+### What they do
 
 | | `no-ai` | `any-llm` |
 |---|---|---|
@@ -82,7 +102,7 @@ Both are made for a Windows PC, with nothing to install and no Claude account. T
 
 * Job boards may receive your job titles.
 * With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
-* A key for an online model is encrypted for your Windows account and saved only on your computer.
+* A key for an online model is saved only on your computer: encrypted for your account on Windows, or in your keychain on a Mac.
 
 ## Credits
 
