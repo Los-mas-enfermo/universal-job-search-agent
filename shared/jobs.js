@@ -84,7 +84,7 @@ export function fromPage(html){
    pay:v&&typeof v==='object'?money(v.minValue??v.value,v.maxValue,j.baseSalary.currency,per(v.unitText)):money(v,null,j.baseSalary?.currency),posted:date(j.datePosted),text:htmlText(/&lt;\w/.test(raw)&&!/<\w/.test(raw)?unescape(raw):raw)};
 }
 
-/* ---------- free feeds of remote and local jobs ---------- */
+/* ---------- free feeds of remote jobs ---------- */
 /* These boards ask apps not to read them often (Remotive: two requests a minute), so each answer is kept for an hour. */
 const kept=new Map;
 function feed(url,signal){
@@ -95,15 +95,12 @@ function feed(url,signal){
 const feedJson=async(url,signal)=>JSON.parse(await feed(url,signal));
 const FEEDS=[
  /* "once" marks one feed of everything recent, read once and filtered here */
- {n:'Remotive',remote:1,once:1,async get(q,signal){return(await feedJson('https://remotive.com/api/remote-jobs',signal)).jobs.map(j=>({title:j.title,company:j.company_name,place:j.candidate_required_location,pay:j.salary,posted:date(j.publication_date),url:j.url,text:htmlText(j.description)}))}},
- {n:'Jobicy',remote:1,async get(q,signal){return((await feedJson('https://jobicy.com/api/jobs?count=100&tag='+encodeURIComponent(q.slice(0,50)),signal)).jobs||[]).map(j=>({title:unescape(j.jobTitle),company:unescape(j.companyName),place:[].concat(j.jobGeo||[]).join(', '),pay:money(j.salaryMin,j.salaryMax,j.salaryCurrency,per(j.salaryPeriod)),posted:date(j.pubDate),url:j.url,text:htmlText(j.jobDescription)}))}},
- {n:'We Work Remotely',remote:1,once:1,async get(q,signal){
+ {n:'Remotive',once:1,async get(q,signal){return(await feedJson('https://remotive.com/api/remote-jobs',signal)).jobs.map(j=>({title:j.title,company:j.company_name,place:j.candidate_required_location,pay:j.salary,posted:date(j.publication_date),url:j.url,text:htmlText(j.description)}))}},
+ {n:'Jobicy',async get(q,signal){return((await feedJson('https://jobicy.com/api/jobs?count=100&tag='+encodeURIComponent(q.slice(0,50)),signal)).jobs||[]).map(j=>({title:unescape(j.jobTitle),company:unescape(j.companyName),place:[].concat(j.jobGeo||[]).join(', '),pay:money(j.salaryMin,j.salaryMax,j.salaryCurrency,per(j.salaryPeriod)),posted:date(j.pubDate),url:j.url,text:htmlText(j.jobDescription)}))}},
+ {n:'We Work Remotely',once:1,async get(q,signal){
    const x=new DOMParser().parseFromString(await feed('https://weworkremotely.com/remote-jobs.rss',signal),'text/xml');if(x.querySelector('parsererror'))throw new Error('not a feed');
    return[...x.querySelectorAll('item')].map(i=>{const t=k=>i.getElementsByTagName(k)[0]?.textContent.trim()||'',full=t('title'),at=full.indexOf(': ');return{title:at<0?full:full.slice(at+2),company:at<0?'Not stated':full.slice(0,at),place:t('region'),posted:date(t('pubDate')),url:t('link')||t('guid'),text:htmlText(t('description'))}})}},
- /* no keyword search, so a few pages for the place are read and filtered here */
- {n:'The Muse',once:1,local:1,async get(q,signal,place){
-   const pages=await Promise.all([1,2,3,4,5].map(p=>feedJson('https://www.themuse.com/api/public/jobs?page='+p+'&location='+encodeURIComponent(place),signal).catch(e=>{if(p===1)throw e;return{results:[]}})));
-   return pages.flatMap(p=>p.results||[]).map(j=>({title:j.name,company:j.company?.name,place:(j.locations||[]).map(l=>l.name).join('; '),posted:date(j.publication_date),url:j.refs?.landing_page,text:htmlText(j.contents)}))}}
+ {n:'Remote OK',once:1,async get(q,signal){return(await feedJson('https://remoteok.com/api',signal)).filter(j=>j.position).map(j=>({title:unescape(j.position),company:unescape(j.company),place:j.location,pay:money(j.salary_min,j.salary_max,'USD','year'),posted:date(j.date),url:j.url,text:htmlText(j.description)}))}}
 ];
 
 /* ---------- comparing words ---------- */
@@ -113,9 +110,12 @@ export const tokens=t=>((t||'').toLowerCase().match(/[a-z0-9][a-z0-9+#.]*/g)||[]
 export const list=t=>(t||'').split(/[,;\n|•]+/).map(x=>x.replace(/^[\s\-*]+|[\s.]+$/g,'')).filter(x=>x&&x.length<60);
 /* does the text contain this term as whole words? */
 const cleaned=t=>' '+(t||'').toLowerCase().replace(/[^a-z0-9+#]+/g,' ')+' ';
-export const has=(text,term)=>{const t=cleaned(term).trim();return!!t&&cleaned(text).includes(' '+t+' ')};
+/* "Excel" is also an everyday verb, so it only counts with its capital */
+export const has=(text,term)=>{const t=cleaned(term).trim();if(t==='excel')return/\bExcel\b(?! (in|at)\b)/.test(text||'');return!!t&&cleaned(text).includes(' '+t+' ')};
 const LEVEL=/^(senior|sr|junior|jr|lead|staff|principal|entry|level|mid|associate|i|ii|iii|iv|remote)$/;
-export const titleFits=(title,want)=>{const have=new Set(tokens(title)),w=tokens(want),core=w.filter(x=>!LEVEL.test(x)),need=core.length?core:w;return need.length>0&&need.every(x=>have.has(x))};
+/* titles keep their endings, because an account manager is not an accounting manager */
+const titleWords=t=>(t||'').toLowerCase().replace(/[^a-z0-9+#]+/g,' ').trim().split(' ').filter(x=>x&&!STOP.has(x)).map(x=>x.length>3?x.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):x);
+export const titleFits=(title,want)=>{const have=new Set(titleWords(title)),w=titleWords(want),core=w.filter(x=>!LEVEL.test(x)),need=core.length?core:w;return need.length>0&&need.every(x=>have.has(x))};
 /* the most years any requirement asks for */
 export const yearsAsked=t=>Math.max(0,...[...(t||'').matchAll(/(\d{1,2})\s*(?:\+|(?:-|–|to)\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?)\b(?=[^.\n]{0,60}(?:experience|in\b|of\b|as\b|with\b))/gi)].map(m=>+m[1]).filter(n=>n<=20));
 /* yearly amounts in a pay line: [lowest, highest] */
@@ -146,10 +146,9 @@ export async function findJobs(c,titles,signal,say){
   const boards=[...new Set((c.boards||'').split(/\s+/).filter(Boolean))];
   const go=(name,p,o)=>calls.push(p.then(r=>r.filter(x=>x.title&&link(x.url)).map(x=>({...o,...x,from:name})),e=>{if(e.gone)throw e;if(!signal.aborted){console.warn(name,e);trouble.push(name)}return[]}));
   say('Reading job boards…');
-  for(const f of FEEDS){
-    if(f.remote&&/On-site|Hybrid/.test(c.arr))continue;
-    if(f.local&&!local)continue;
-    for(const t of f.once?titles.slice(0,1):titles.slice(0,4))go(f.n,f.get(t,signal,local),f.remote?{remote:true}:{});
+  /* the free feeds hold only remote jobs */
+  if(!/On-site|Hybrid/.test(c.arr))for(const f of FEEDS){
+    for(const t of f.once?titles.slice(0,1):titles.slice(0,4))go(f.n,f.get(t,signal),{remote:true});
   }
   for(const u of boards.slice(0,30)){const b=board(u);if(b)go(nice(b.name)+' careers',boardJobs(b,signal));else trouble.push(u.slice(0,80)+' (not a Greenhouse, Lever or Ashby page)')}
   const raw=(await Promise.all(calls)).flat();signal.throwIfAborted();
@@ -166,7 +165,7 @@ export async function findJobs(c,titles,signal,say){
   }
   const why=[[n.not,'on your leave-out list'],[n.place,'outside your location or arrangement'],[n.pay,'below your pay'],[n.twin,'listed twice']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]);
   if(calls.length&&trouble.length&&!raw.length)throw fail('None of the job boards could be read. Check your internet connection and try again.');
-  if(!calls.length)throw fail('Nothing to search yet. Add a location, or paste links to employers\' job pages.');
+  if(!calls.length)throw fail('The free job boards list only remote jobs. For local jobs, paste links to employers\' job pages above, or use the links below.');
   return{jobs,dropped:`Read ${raw.length} listings; ${n.title} had other titles.${why.length?' Dropped '+why.join(', ')+'.':''}${trouble.length?' Couldn\'t read '+[...new Set(trouble)].join(', ')+'.':''}`};
 }
 

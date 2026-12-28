@@ -9,8 +9,8 @@ const actions={
   if(!titles.length||!c.arr){S.err.search='Add at least one job title and choose a work arrangement.';return render()}
   run('search','Starting…',async(signal,say)=>{
    const r=await findJobs(c,titles,signal,say),ranked=r.jobs.map(x=>({...x,...score(x,c)})).sort((a,b)=>b.fit-a.fit||(b.posted>a.posted?1:-1));
-   /* at most three from one employer, so one large board doesn't fill the list */
-   const n={},jobs=ranked.filter(x=>(n[x.company]=(n[x.company]||0)+1)<=3).slice(0,25);
+   /* three from each employer first, so one large board doesn't push out the rest, then whatever else fits */
+   const n={},first=ranked.filter(x=>(n[x.company]=(n[x.company]||0)+1)<=3),pick=new Set([...first,...ranked.filter(x=>!first.includes(x))].slice(0,25)),jobs=ranked.filter(x=>pick.has(x));
    S.search.found={jobs,plan:{titles:titles.slice(0,10),exclude:[]},dropped:r.dropped+(r.jobs.length>jobs.length?` Showing ${jobs.length} of ${r.jobs.length} that fit.`:''),at:Date.now()};save('search',1);
   })},
  fit(id){const j=S.jobs[id],r=checkFit(j,S.profile);j.prep=r.prep;j.fit=r.fit||undefined;j.gap=r.gap;if(j.status==='Saved')j.status='Prepared';touch(id);render()},
@@ -23,11 +23,11 @@ const actions={
 };
 start({actions,
  searchIntro:'Set what you want. The app reads free job boards and the employers you list, then ranks what it finds by matching words.',
- searchPrivacy:'Job boards are sent your job titles and, for local jobs, your location. Your resume and contact details stay here.',
+ searchPrivacy:'Job boards may be sent your job titles. Your other details stay here.',
  fitLabel:'word match of 5',proofTitle:'the closest thing in your resume',gapText:'Nothing close found',askTitle:'Names in the posting that aren\'t in your resume',
  writeLabel:'Prepare resume and letter',
  docsTop:()=>'<p>This puts the resume bullets closest to the posting first and starts a letter for you to finish. It doesn\'t write anything new about you.</p>',
  questionsIntro:'Answers come word for word from your profile and answer bank. Anything else is left for you.',answersLabel:'Find my answers',
  selfIdNote:'Optional. Used only for your copy sheet and matching form questions.',
- privacy:()=>'No AI is used. Searching sends your job titles, and your location for local jobs, to the job boards. Reading a posting contacts that site.'
+ privacy:()=>'No AI is used. Searching may send your job titles to the job boards. Reading a posting contacts that site.'
 });

@@ -135,7 +135,7 @@ document.addEventListener('change',e=>{if(e.target.dataset?.model==='provider'){
 start({actions,views:{model:vModel},days:1,
  async ready(){await loadConf();if(!ready()&&!location.hash)location.hash='model'},
  searchIntro:'Set what you want. The app reads free job boards and the employers you list, then your AI model ranks what it finds.',
- searchPrivacy:'Job boards are sent job titles and, for local jobs, your location. The model also gets the other fields here and your country. Your resume and contact details are not used.',
+ searchPrivacy:'Job boards may be sent job titles. The model also gets the other fields here and your country. Your resume and contact details are not used.',
  proofTitle:'what you have',gapText:'Gap: nothing in your resume',askTitle:'Have these ready',writeLabel:'Write resume and letter',
  docsTop:(id,j,b)=>`<div class="grid">${inp(b+'len','Resume length in words',{opts:['350-550','500-800'],none:'Match my experience'})}${inp(b+'ask','Anything to stress or leave out',{ph:'Lead with the audit work'})}${inp(b+'research','About the company, if you want it in the letter',{area:1,wide:1,ph:'Paste a few true facts from the company\'s site. Without this, the letter uses only the posting.'})}</div>`,
  questionsIntro:'Your AI model drafts these from your profile and answer bank.',answersLabel:'Draft answers',

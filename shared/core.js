@@ -197,7 +197,8 @@ function listen(){
   document.addEventListener('change',async e=>{
     const t=e.target,k=t.dataset.file;if(t.id==='sort'){S.sort=t.value;return render()}
     if(t.matches('select[data-bind^="jobs."]')&&t.dataset.bind.endsWith('.status')){const id=t.dataset.bind.split('.')[1],j=S.jobs[id];if(j.status.startsWith('Submitted')){j.applied||=today();j.follow||=today(7);touch(id)}return render()}
-    if(/^search\.(titles|arr|place)$/.test(t.dataset.bind||''))return soft();
+    /* wait for the focus to settle, so the next field isn't replaced under the person's cursor */
+    if(/^search\.(titles|arr|place)$/.test(t.dataset.bind||''))return setTimeout(soft);
     if(!k||!t.files[0])return;delete S.err[k];try{await FILES[k](t.files[0])}catch(x){S.err[k]=x.plain||'That file couldn\'t be read. Try another format or paste the text.'}render();
   });
   /* don't lose the last keystrokes when the page closes */

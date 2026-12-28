@@ -78,13 +78,15 @@ $handler = {
   }
   function Get-Version([string]$path) { if ([IO.File]::Exists($path)) { [string][IO.File]::GetLastWriteTimeUtc($path).Ticks } else { 'new' } }
   # Write beside the old file, then swap, so a crash never leaves half a file. Virus scanners can hold a file for a moment.
-  function Write-Whole([string]$path, [string]$text) {
+  # With $expected, it stops if the file is no longer that version, checking at the last moment before the swap.
+  function Write-Whole([string]$path, [string]$text, [string]$expected) {
     $tmp = $path + '.tmp'
     [IO.File]::WriteAllText($tmp, $text, $utf8)
     for ($n = 1; ; $n++) {
+      if ($expected -and (Get-Version $path) -ne $expected) { [IO.File]::Delete($tmp); return $false }
       try {
         if ([IO.File]::Exists($path)) { [IO.File]::Replace($tmp, $path, [NullString]::Value) } else { [IO.File]::Move($tmp, $path) }
-        return
+        return $true
       } catch { if ($n -gt 4) { throw }; Start-Sleep -Milliseconds (150 * $n) }
     }
   }
@@ -105,7 +107,7 @@ $handler = {
     try {
       # Never replace a file that changed since the page read it
       if ((Get-Version $path) -ne $req.Headers['X-Version']) { return Send-Problem 409 'changed' }
-      if ($req.HttpMethod -eq 'PUT') { Write-Whole $path $body }
+      if ($req.HttpMethod -eq 'PUT') { if (-not (Write-Whole $path $body $req.Headers['X-Version'])) { return Send-Problem 409 'changed' } }
       elseif ($req.HttpMethod -eq 'DELETE') { [IO.File]::Delete($path) }
       else { return Send-Problem 405 'method' }
       Send-Json 200 @{ version = (Get-Version $path) }
@@ -178,7 +180,7 @@ $handler = {
     }
     $c = [pscustomobject]@{ provider = [string]$new.provider; kind = $new.kind; url = $url; model = ([string]$new.model).Trim(); key = $key }
     [Threading.Monitor]::Enter($cfg.Lock)
-    try { Write-Whole ([IO.Path]::Combine($cfg.Data, 'any-llm.json')) (ConvertTo-Json $c) } finally { [Threading.Monitor]::Exit($cfg.Lock) }
+    try { [void](Write-Whole ([IO.Path]::Combine($cfg.Data, 'any-llm.json')) (ConvertTo-Json $c) '') } finally { [Threading.Monitor]::Exit($cfg.Lock) }
     Show-Llm $c
   }
   function Invoke-Llm([string]$what) {

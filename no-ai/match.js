@@ -19,17 +19,19 @@ const linesOf=(t,...kinds)=>sections(t).filter(s=>kinds.includes(s.kind)).flatMa
 const ASK=/requirement|qualification|you have|you bring|you.ll (need|bring|have)|you need|must.have|skills|experience|looking for|about you|who you are|preferred|nice.to.have|bonus|desired|what we need/i;
 const SOFT=/prefer|nice.to.have|bonus|desired|\ba plus\b|ideally/i;
 const NEED=/\b(experience|years?|degree|bachelor|master|proficien\w*|knowledge|certifi\w*|licen[sc]e\w*|familiar\w*|fluent|expertise|clearance|authoriz\w*|must|required|ability to)\b/i;
+const PERK=/\b(paid (time|holidays?|leave|vacation|parental)|holidays|vacation|401\(?k|insurance|pto|benefits|equity|bonus(es)? (plan|program|eligible))\b/i;
 export function requirements(text){
   const found=[];let on=false,soft=false;
   for(const raw of(text||'').split(/\r?\n/)){
     const l=raw.trim();if(!l)continue;const b=l.replace(BULLET,'').trim(),bullet=BULLET.test(l);
     if(!bullet&&b.length<70&&!/[.!?]$/.test(b)&&(/:$/.test(b)||b.split(/\s+/).length<=7)){on=ASK.test(b);soft=on&&SOFT.test(b);continue}
+    if(PERK.test(b))continue;
     if((bullet&&on)||((!on||!bullet)&&NEED.test(b)&&b.length<260))found.push({need:b.slice(0,260),soft:soft||SOFT.test(b)});
   }
   const seen=new Set;return found.filter(r=>{const k=r.need.toLowerCase();return!seen.has(k)&&seen.add(k)}).slice(0,16);
 }
 const DEGREE=[[/\b(ph\.?d|doctorate|doctoral|j\.?d\.|m\.?d\.)(?!\w)/i,4],[/\b(master'?s?|mba|m\.?s\.?c?|m\.?a\.)(?!\w)/i,3],[/\b(bachelor'?s?|b\.?s\.?c?|b\.?a\.?|undergraduate degree|college degree|university degree)(?!\w)/i,2],[/\bassociate'?s? (degree|of)|\bassociate's\b/i,1]];
-const lowest=t=>{const n=DEGREE.filter(d=>d[0].test(t)).map(d=>d[1]);return n.length?Math.min(...n):0},highest=t=>DEGREE.find(d=>d[0].test(t))?.[1]||0;
+const lowest=t=>{const n=DEGREE.filter(d=>d[0].test(t)).map(d=>d[1]);return n.length?Math.min(...n):/\bdegree in\b/i.test(t)?2:0},highest=t=>DEGREE.find(d=>d[0].test(t))?.[1]||0;
 
 /* the closest thing the resume or profile says about one requirement */
 function closest(need,p,lines){
@@ -46,15 +48,16 @@ function closest(need,p,lines){
   if(y&&p.years&&+p.years>=y&&(parts.length||want.length<3))parts.unshift(p.years+' years of experience in your profile');
   return[...new Set(parts)].join('. ');
 }
-/* names of tools, licenses and methods the posting uses and the profile doesn't */
-export function missingWords(text,p){
+/* names of tools, licenses and methods the requirements use and the profile doesn't */
+export function missingWords(j,p){
+  const text=requirements(j.text).map(r=>r.need).join('\n'),own=j.company+' '+j.title;
   const mine=[p.resume,p.skills,p.certs,p.edu,p.langs].join('\n'),count={};
   for(const l of(text||'').split(/\n|(?<=[.!?:])\s+/)){
     const ws=l.replace(BULLET,'').split(/\s+/);
     ws.forEach((w,i)=>{const c=w.replace(/^[^\w]+|[^\w+#]+$/g,'');if(c.length<2||c.length>24)return;const acro=/^[A-Z][A-Z0-9+#&/-]+$/.test(c),name=i>0&&/^[A-Z][a-z0-9]*[A-Z0-9+#][\w+#]*$|^[A-Z][a-z]{2,}$/.test(c);if(acro||name)count[c]=(count[c]||0)+1});
   }
   const NOT=/^(We|You|Our|The|This|And|Or|Us|USA?|UK|EU|Monday|Tuesday|Wednesday|Thursday|Friday|EEO|EOE|LLC|Inc|PTO|HR|CEO|AM|PM|OR|AND|NOT|ID|FAQ|Bachelor|Master|Degree|Company|Team|Remote|Hybrid)$/;
-  return Object.entries(count).filter(([w])=>!NOT.test(w)&&!has(mine,w)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  return Object.entries(count).filter(([w])=>!NOT.test(w)&&!has(mine,w)&&!has(own,w)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 }
 export function checkFit(j,p){
   const own=[...linesOf(p.resume,'summary','experience','skills','projects','certs','education','other'),...[p.who,p.edu,p.langs].filter(Boolean)],lines=own.length?own:(p.resume||'').split('\n').map(l=>l.replace(BULLET,'').trim()).filter(l=>l.length>20);
@@ -66,7 +69,7 @@ export function checkFit(j,p){
   const y=yearsAsked(j.text);if(y&&p.years&&+p.years<y-2)blocks.push(`The posting asks for ${y} years, and your profile says ${p.years}.`);
   let fit=!reqs.length?0:!hard.length?(soft.length?4:5):share>=.95?(soft.length?4:5):share>=.75?4:share>=.5?3:2;
   if(blocks.length&&fit)fit=Math.min(fit,blocks[0].includes('years')?2:1);
-  const miss=missingWords(j.text,p).slice(0,14);
+  const miss=missingWords(j,p).slice(0,14);
   return{fit,prep:{verdict:!reqs.length?'Not enough to compare':fit>=4?'Strong word match':fit===3?'Partial word match':'Weak word match',
     why:!reqs.length?'No requirements could be picked out of this text. Read the posting yourself, or paste the full description.':(blocks.length?blocks.join(' ')+' ':'')+`Your resume or profile has something close to ${hard.length-gaps.length} of ${hard.length} requirements${reqs.length>hard.length?` and ${reqs.length-hard.length-soft.length} of ${reqs.length-hard.length} preferred items`:''}.`,
     summary:'This compares words. It can miss experience you described differently, and a shared word isn\'t proof you meet a requirement, so read each line.',
@@ -105,7 +108,7 @@ export function buildLetter(j,p){
    'I would welcome the chance to talk about how I can help your team. Thank you for your time.','Sincerely,\n'+(p.name||'[Your name]')].join('\n\n');
 }
 export function docNotes(j,p){
-  const miss=missingWords(j.text,p).slice(0,12),gaps=checkFit(j,p).prep.reqs.filter(r=>!r.proof).map(r=>r.need).slice(0,5);
+  const miss=missingWords(j,p).slice(0,12),gaps=checkFit(j,p).prep.reqs.filter(r=>!r.proof).map(r=>r.need).slice(0,5);
   return['- Your resume says the same things as before. The bullets under each job, and any plain list of skills, now start with the ones closest to this posting.',
    '- Finish the letter: fill in the part in brackets, and turn the bullets into your own sentences if you have time.',
    ...(miss.length?['- Names in the posting that aren\'t in your resume: '+miss.join(', ')+'. Add one only if it is true for you.']:[]),...gaps.map(g=>'- Nothing close in your resume for: '+g)].join('\n');

@@ -65,13 +65,13 @@ Both run on a Windows PC with nothing to install and no Claude account.
 | Cover letter | A starter with a part for you to finish | Your model writes it |
 | Form questions | Looked up in your profile and answer bank | Drafted by your model |
 
-**Search** covers Remotive, Jobicy and We Work Remotely for remote jobs, The Muse for local ones, and any employer pages you list on Greenhouse, Lever or Ashby. LinkedIn, Indeed and similar sites block apps, so the page gives you links that open your search there. Coverage is narrower than the Claude version's web search.
+**Search** covers recent remote jobs on Remotive, Jobicy, We Work Remotely and Remote OK, and all jobs at any employers you list that use Greenhouse, Lever or Ashby. Local jobs come only from the employers you list. LinkedIn, Indeed and similar sites block apps, so the page gives you links that open your search there. Coverage is narrower than the Claude version's web search.
 
 **Models for `any-llm`:** Ollama or LM Studio on your own computer; OpenAI, Anthropic, Google Gemini, OpenRouter or any OpenAI-compatible address with a key; or any chat website by copy and paste, with no key.
 
 **Your data** is saved in the same `JobSearchAgent` folder in your user folder as the Claude version, so your profile and jobs appear in all of them. Use one at a time. Nothing is saved online, and:
 
-* Job boards receive your job titles, and your location for local jobs.
+* Job boards may receive your job titles.
 * With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
 * A key for an online model is encrypted for your Windows account and saved only on your computer.
 
