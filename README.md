@@ -13,6 +13,7 @@ A human-in-the-loop AI agent specification (`Job_AgentV3.md`) and candidate prof
 * `ATS_Playbooks.md` — Closed-posting checks, general form rules, and site notes for 14 applicant tracking systems (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable, BambooHR, JazzHR, Paylocity, Breezy, Teamtailor, Recruitee, Personio).
 * `Application_Tracker.csv` — Column template for your application log.
 * `app/index.html` — The job search app: one self-contained page covering search, fit check, tailored resume and letter, application answers, and tracking. See **App** below.
+* `CLAUDE.md` — Instructions for Claude when changing this project, including how to keep the live app and this repository in step.
 * `NOTICE` — Credit and license for material adapted from AIHawk.
 * `README.md` — Repository overview and usage guide.
 
