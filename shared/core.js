@@ -27,7 +27,7 @@ const closedDetails=new Set;
 export async function api(path,{headers,...o}={}){
   let r;
   try{r=await fetch('/api/'+path,{...o,headers:{'X-Token':TOKEN,...headers}})}
-  catch(e){if(e.name==='AbortError')throw e;throw Object.assign(fail('The app\'s window was closed. Run Start.cmd again, then reload this page.'),{gone:true})}
+  catch(e){if(e.name==='AbortError')throw e;throw Object.assign(fail('The app has stopped. Start it again the way you did before, then reload this page.'),{gone:true})}
   if(!r.ok){const t=await r.text();let m='';try{m=JSON.parse(t).error}catch{}throw Object.assign(new Error(typeof m==='string'&&m||'Error '+r.status),{status:r.status,plain:typeof m==='string'?m:'',body:t})}
   return r;
 }
@@ -97,7 +97,7 @@ export const A={
  dropans(a){const[id,i]=a.split(':');S.jobs[id].answers.splice(i,1);touch(id);render()},
  addbank(){(S.profile.bank??=[]).push({q:'',a:''});render();$(`#b-q-${S.profile.bank.length-1}`)?.focus()},
  delbank(i){const old=S.profile.bank;S.profile.bank=old.filter((_,k)=>k!=i);save('profile',1);render();toast('Answer removed',()=>{S.profile.bank=old;save('profile',1)})},
- copy(a,el){const t=el.dataset.text??document.getElementById(a)?.value??'';navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{document.getElementById(a)?.select?.();toast('Press Ctrl+C to copy')})},
+ copy(a,el){const t=el.dataset.text??document.getElementById(a)?.value??'';navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{document.getElementById(a)?.select?.();toast(/Mac/.test(navigator.platform)?'Press ⌘C to copy':'Press Ctrl+C to copy')})},
  async docx(a){const[id,k]=a.split(':'),j=S.jobs[id],t=j[k];try{const blob=await toDocx(t),n=[k==='resume'?'Resume':'Cover letter',S.profile.name,j.company].filter(Boolean).join(' - ').replace(/[^\p{L}\p{N} ._-]/gu,'')+'.docx',f=(holes(t).length?'DRAFT ':'')+n;give(f,blob);if(k==='resume'){j.file=f;touch(id)}}catch(e){console.error(e);toast('The file couldn\'t be made. Copy the text instead.')}},
  csv(){give('Application_Tracker.csv',csvText())},mdout(){give('Apply_Resume_slicerV1.md',mdText())}
 };

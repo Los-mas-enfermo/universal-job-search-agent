@@ -126,7 +126,7 @@ function vModel(){
   ${p&&p.kind!=='paste'?f('url','Address',{wide:1,ph:'https://example.com/v1'})+(p.key?f('key','Key',{type:'password',ph:same&&L.conf.hasKey?'Saved. Type a new one to replace it':'Paste your key'}):'')+f('model','Model',{list:1,ph:L.models.length?'Choose from the list':'Leave empty to look for models'}):''}</div>
   <datalist id="m-list">${same?L.models.map(m=>`<option value="${esc(m)}">`).join(''):''}</datalist>
   ${busy('model')}<div class="row"><button class="go" data-act="usemodel" ${!p||S.busy.model?'disabled':''}>${p?.kind==='paste'?'Use copy and paste':'Save and test'}</button>${p&&p.kind!=='paste'?`<button data-act="models" ${S.busy.model?'disabled':''}>Find models</button>`:''}${L.conf.hasKey?'<button data-act="forgetkey">Delete saved key</button>':''}</div>
-  ${p?`<p class="small mute">${esc(destination({kind:p.kind,url:d.url||p.url,model:d.model}))}${p.key?' Your key is locked to your Windows account, saved only on this computer and sent only to the address above. The provider may charge you for use.':''}</p>`:''}</div>
+  ${p?`<p class="small mute">${esc(destination({kind:p.kind,url:d.url||p.url,model:d.model}))}${p.key?' Your key is saved only on this computer, locked to your account on it, and sent only to the address above. The provider may charge you for use.':''}</p>`:''}</div>
   <div class="sec stackv"><h2>What to expect</h2><p>Larger models follow the rules and write better. Small ones on an ordinary laptop can be slow and may leave things out or make things up, so check every line against your real resume.</p></div></div>`;
 }
 document.addEventListener('input',e=>{const k=e.target.dataset?.model;if(k)L.draft[k]=e.target.value});

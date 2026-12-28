@@ -4,7 +4,7 @@ Three things live here and must stay in step:
 
 1. **The agent specs**: `Job_AgentV3.md`, `ATS_Playbooks.md`, `Resume_CoverLetterGenerator.md`, `Apply_Resume_slicerV1.md`, `Application_Tracker.csv`.
 2. **The Claude app**: `claude/index.html`, which turns those specs into a working page. The live copy is the Claude artifact titled "Job search agent".
-3. **The versions that run without Claude**: `no-ai/` (rules only) and `any-llm/` (any AI model). Both run on the user's Windows PC and share the code in `shared/`. They are not artifacts and have no live copy.
+3. **The versions that run without Claude**: `no-ai/` (rules only) and `any-llm/` (any AI model). Both run on a Windows PC or a Mac. Their pages are the same on both and share the code in `shared/`. What each system needs to start them is in `windows/` and `macos/`. They are not artifacts and have no live copy.
 
 ## Every change goes to both copies of the app
 
@@ -45,7 +45,7 @@ Update `README.md` when the files or features it describes change.
 
 ## Rules that do not change without the user asking
 
-* Saved data stays on the user's computer. The apps save only to files in `~/JobSearchAgent` (the Claude app through `desktop.fs`, the others through `shared/server.ps1`), and must never save to online storage, even as a fallback. Where files aren't available, it says that nothing is saved.
+* Saved data stays on the user's computer. The apps save only to files in `~/JobSearchAgent` (the Claude app through `desktop.fs`, the others through `windows/server.ps1` or `macos/server.pl`), and must never save to online storage, even as a fallback. Where files aren't available, it says that nothing is saved.
 * Never submit an application. The user makes the final click.
 * Never invent facts about the candidate, a job, or a link. Flag what is missing.
 * Keep the resume and contact details out of web searches, and self-identification answers out of every prompt.
@@ -63,7 +63,12 @@ Update `README.md` when the files or features it describes change.
 
 ## Editing the versions without Claude
 
-* `shared/server.ps1` must run on Windows PowerShell 5.1 with nothing installed. Keep it plain ASCII, and avoid syntax and .NET types that only newer versions have. Keep `Start.cmd` files with CRLF line endings.
+* Anything for one system only goes in `windows/` or `macos/`. Everything else is shared, so don't copy pages into those folders.
+* `windows/server.ps1` and `macos/server.pl` answer the same requests in the same way. Change both together.
+* `windows/server.ps1` must run on Windows PowerShell 5.1 with nothing installed. Keep it plain ASCII, and avoid syntax and .NET types that only newer versions have. Keep the `.cmd` files with CRLF line endings.
+* `macos/server.pl` must run on the Perl and curl that come with macOS, using only Perl's core modules. Keep the `.command` files executable, with LF line endings.
+* Keys for online models are encrypted for the Windows account, or kept in the Mac's keychain. Never put one in a file as plain text, or in a command's arguments.
+* `tests/` holds checks for the servers and pages. GitHub runs them on real Windows and Mac machines for every pull request.
 * The server answers only `localhost`, needs the page's token for every `/api/` call, refuses links into the user's own network, and sends a saved key only to the address it was entered for. Keep those checks.
 * All versions read and write the same files in `~/JobSearchAgent`, so keep field names the same. The server refuses to overwrite a file that changed since the page read it.
 * Load nothing from the internet. The file readers are in `shared/vendor/`, unchanged from npm, with their licenses.

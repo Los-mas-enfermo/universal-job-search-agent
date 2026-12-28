@@ -1,2 +1,3 @@
 # Personal data: keep filled-in copies here, never in the tracked templates.
 private/
+node_modules/
