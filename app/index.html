@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Job search agent</title>
-<meta name="claude:search" content="A job search and application tracker. A person sets search criteria and gets live openings ranked by fit, checks a posting against their resume, has a tailored resume and cover letter written, copies answers into the employer's form, and logs what happened. Deep green header with white work areas and lime buttons. Also known as a job hunt app, application tracker, resume tailor or ATS helper.">
+<meta name="claude:search" content="A job search and application tracker. A person sets search criteria and gets live openings ranked by fit, checks a posting against their resume, has a tailored resume and cover letter written, copies answers into the employer's form, and logs what happened. Installed as a desktop app, it saves everything to files on that computer. Deep green header with white work areas and lime buttons. Also known as a job hunt app, application tracker, resume tailor or ATS helper.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b1815);--ink:light-dark(#12211d,#e9f1ec);--mute:light-dark(#4d5f59,#a5b8b0);--line:light-dark(#cfdad4,#2a403a);--soft:light-dark(#eef4ee,#13251f);--field:light-dark(#fff,#0f201b);--band:light-dark(#00463c,#00352d);--go:light-dark(#00463c,#e6f5c8);--goInk:light-dark(#fff,#00352d);--lime:#e6f5c8;--coral:#ff6f59;--bad:light-dark(#b02a14,#ff9482)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,10 +35,10 @@ header .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify
 header b{font:700 18px "Inter Tight",Inter,sans-serif}
 nav{display:flex;gap:2px}nav a{padding:10px 12px;min-height:44px;text-decoration:none;font-weight:500;border-bottom:3px solid transparent}nav a[aria-current]{border-color:var(--lime)}
 @media(max-width:480px){nav a{padding-inline:8px}nav a:first-child{padding-left:0}}
-#note{background:var(--coral);color:#2a0a04;font-weight:500}#note .wrap{padding-block:10px}
+#note{background:var(--coral);color:#2a0a04;font-weight:500}#note .wrap{padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#note span{flex:1 1 260px}#note button{border-color:currentColor}
 </style>
 <header class="band"><div class="wrap"><b>Job search agent</b><nav aria-label="Main"><a href="#search">Search</a><a href="#applications">Applications</a><a href="#profile">Profile</a></nav></div></header>
-<div id="note" role="status" hidden><div class="wrap"></div></div>
+<div id="note" role="status" hidden><div class="wrap"><span></span></div></div>
 <style>
 .top{padding-block:clamp(20px,3vw,40px) clamp(28px,4vw,48px)}.top p{margin-top:10px;color:#d5e6dd}
 .band label{color:#fff}.band .grid{margin-top:24px}.band button:not(.go),.band .btn:not(.go){border-color:#5d8a80}
@@ -106,7 +107,7 @@ const today=(d=0)=>{const t=new Date;t.setDate(t.getDate()+d);return t.getFullYe
 const link=u=>/^https:\/\/[^\s"<>]+$/i.test(u||'')?u:'';
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return''}};
 const S={profile:{},search:{},jobs:{},ready:false,step:{},filter:'All',sort:'new',q:'',draft:{},busy:{},err:{},web:false};
-let db,uid,sample,downloads,deferred=false,down=false,undo;
+let disk,desktop,held={},sample,downloads,deferred=false,down=false,undo;
 const pending=new Map,chain={},closedDetails=new Set;
 const site=u=>SITES.find(s=>s.h.test(host(u)))||ANY;
 const formUrl=j=>{const u=link(j.url),s=site(u);if(!u||!s.add)return u;try{const x=new URL(u);x.pathname=x.pathname.replace(/\/$/,'');if(!x.pathname.endsWith(s.add))x.pathname+=s.add;return x.href}catch{return u}};
@@ -116,16 +117,27 @@ const sent=j=>/^(Submitted|Interviewing|Offer|Not selected)/.test(j.status);
 const same=j=>(j.company+'|'+j.title).toLowerCase().replace(/[^a-z0-9|]/g,'');
 
 /* ---------- saving ---------- */
-const ref=p=>p.startsWith('jobs/')?db.doc(`data/users/${uid}/lists/jobs/${p.slice(5)}`):db.doc(`data/users/${uid}/${p}`);
+/* Everything is kept in files on this computer and never in online storage. The folder sits outside Documents and Desktop, which OneDrive often copies online. */
+const DIR='~/JobSearchAgent',path=p=>`${DIR}/${p}.json`,okId=id=>/^[\w-]+$/.test(id);
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+/* write beside the old file, then swap, so a crash never leaves half a file. Virus scanners can hold a file for a moment, so try the swap again */
+async function write(p,data){
+  const to=path(p),tmp=to+'.tmp';await disk.writeFile(tmp,JSON.stringify(data,null,1),'utf8');
+  for(let n=0;;n++)try{return await disk.rename(tmp,to)}catch(e){if(n>3)throw e;await pause(150*(n+1))}
+}
+async function read(p){
+  let t;try{t=await disk.readFile(path(p),'utf8')}catch(e){if(/^ENOENT/.test(e.message))return null;throw e}
+  const v=JSON.parse(t.replace(/^\uFEFF/,''));if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('not a record');return v;
+}
 const body=p=>p.startsWith('jobs/')?S.jobs[p.slice(5)]:S[p];
 function save(p,now){clearTimeout(pending.get(p));pending.set(p,setTimeout(()=>flush(p),now?0:700))}
 function flush(p){
-  if(!db){pending.delete(p);return}
+  if(!disk){pending.delete(p);return}
   const data=body(p),mark=pending.get(p);
-  chain[p]=(chain[p]||Promise.resolve()).then(()=>data?ref(p).set(JSON.parse(JSON.stringify(data))):ref(p).delete())
-   .then(()=>{if(pending.get(p)===mark)pending.delete(p)},e=>note(e.code==='quota_exceeded'?'Storage is full, so your last change was not saved. Delete some old applications.':'Your last change was not saved. Check your connection and edit it again.'));
+  chain[p]=(chain[p]||Promise.resolve()).then(()=>data?write(p,data):disk.rm(path(p),{force:true}))
+   .then(()=>{if(pending.get(p)===mark)pending.delete(p)},e=>note(/^ENOSPC/.test(e.message)?'This computer\'s disk is full, so your last change was not saved. Free some space and edit it again.':/^EPERM/.test(e.message)?'This app isn\'t allowed to save files, so your last change was not saved. Reload it and allow access.':'Your last change was not saved to this computer. Edit it again.'));
 }
-const note=t=>{$('#note').hidden=!t;$('#note div').textContent=t||''};
+const note=(t,act,label)=>{$('#note').hidden=!t;$('#note span').textContent=t||'';$('#note button')?.remove();if(t&&act){const b=document.createElement('button');b.dataset.act=act;b.textContent=label;$('#note div').append(b)}};
 function toast(t,fn){const e=$('#toast');e.hidden=false;e.textContent='';const s=document.createElement('span');s.textContent=t;e.append(s);undo=fn;if(fn){const b=document.createElement('button');b.textContent='Undo';b.dataset.act='undo';e.append(b)}clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,fn?8000:3500)}
 
 /* ---------- asking Claude ---------- */
@@ -146,6 +158,14 @@ const facts=()=>{const p=S.profile;return `<candidate>\n${[['Career summary','wh
 const posting=j=>`<posting>\nTitle: ${j.title}\nCompany: ${j.company}\nLocation: ${j.place||''}\nPay: ${j.pay||''}\n\n${(j.text||'').slice(0,40000)}\n</posting>`;
 
 const A={
+ connect(){connect(true)},
+ async access(){try{await desktop.permissions.manage()}catch{}connect()},
+ async install(){try{const i=desktop.install,open=await i.state()==='installed';const r=await(open?i.open():i.request());if(r==='installed'||r==='opened')note('Use the Job search agent app from now on. Nothing you enter in this view is saved.');else if(r!=='cancelled')throw 0}catch{note('That didn\'t work. In the Claude desktop app, open this artifact\'s menu and choose Install as app. Nothing you enter here is saved.')}},
+ async forget(){
+  try{const moved=await read('moved')||{};let left=0;for(const[p,v,ref]of await online())if(moved[p]===mark(v))await ref.delete();else left++;
+   note(left?'Some online data hasn\'t been copied to this computer, so it was kept. Reload the app to copy it.':'');if(!left)toast('Online copy deleted')}
+  catch{note('The online copy couldn\'t be fully deleted.','forget','Try again')}},
+ async folder(){try{await desktop.shell.showItemInFolder(DIR+'/jobs')}catch{toast('Open your user folder, then JobSearchAgent')}},
  stop(k){S.busy[k]?.ctl.abort()},undo(){undo?.();$('#toast').hidden=true;render()},
  search(){
   const c=S.search;
@@ -341,7 +361,7 @@ function jDocs(id,j,b){const doc=(k,t)=>{const h=holes(j[k]),f=`f-jobs-${id.repl
   ${j.resume?`<div class="sec two">${doc('resume','Resume')}${doc('letter','Cover letter')}</div><div class="sec two">${j.docNotes?`<div><h3>Check before you send</h3><p style="white-space:pre-line;margin-top:8px">${esc(j.docNotes)}</p></div>`:''}${j.research?`<div><h3>About ${esc(j.company)}</h3><p style="white-space:pre-line;margin-top:8px">${esc(j.research)}</p>${(j.sources||[]).filter(s=>link(s.url)).map(s=>`<p class="small"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||host(s.url))}</a></p>`).join('')}</div>`:''}</div>`:''}`}
 function jApply(id,j,b){const p=S.profile,s=site(j.url),miss=KEYS.filter(k=>!p[k]&&k!=='resume'),lab=k=>F.flatMap(x=>x[1]).find(x=>x[0]===k)?.[1]||k,h=holes(j.resume);
   const chk=[[!sent(j),sent(j)?`Already logged as "${j.status}". Check your email before sending again.`:'Not sent before'],[j.open==='Open',j.open==='Open'?'You confirmed the posting is open':'Open the posting and confirm it is still open'],[j.resume&&!h.length,!j.resume?'No tailored resume yet':h.length?'The resume still has blanks to fill':'Resume is ready'],[!miss.length,miss.length?'Missing from your profile: '+miss.map(lab).join(', '):'Profile has the basics']];
-  const prompt=`Run APPLY MODE from https://github.com/Los-mas-enfermo/universal-job-search-agent for "${j.title}" at ${j.company}: ${formUrl(j)||j.url||'(no link)'}. Read my profile, resume text and drafted answers from my "Job search agent" app (job id ${id}). Fill in the form in the browser, leave anything missing blank and tell me, and stop before the final submit button. I will submit it myself.`;
+  const prompt=`Run APPLY MODE from https://github.com/Los-mas-enfermo/universal-job-search-agent for "${j.title}" at ${j.company}: ${formUrl(j)||j.url||'(no link)'}. My profile is in JobSearchAgent/profile.json and this job's resume text and drafted answers are in JobSearchAgent/jobs/${id}.json, both inside my user folder on this computer. Ask me for access to that folder. Fill in the form in the browser, leave anything missing blank and tell me, and stop before the final submit button. I will submit it myself.`;
   return `<div class="sec two"><div class="stackv" style="align-content:start"><h2>Before you start</h2><ul class="chk">${chk.map(([ok,t])=>`<li class="${ok?'':'no'}">${esc(t)}</li>`).join('')}</ul><div class="row">${out(formUrl(j),'Open the application form','go')}<button data-act="copy" data-arg="" data-text="${esc(prompt)}">Copy request for Claude to fill it in</button></div><p class="small mute">Paste that request into your Claude chat with the browser on. Claude fills in what it can and stops before the final button.</p></div>
   <div><h2>${s.n?'How '+s.n+' forms work':'How to handle the form'}</h2><ul class="chk" style="margin-top:14px">${[['Form',s.form],['Resume',s.cv],['Watch for',s.watch]].map(([a,t])=>`<li><b>${a}.</b> ${esc(t)}</li>`).join('')}<li class="no"><b>This sends it:</b> ${esc(s.last)}</li></ul></div></div>
   <div class="sec stackv"><h2>Answers to copy</h2>${F.slice(0,3).map(([t,fs],n)=>{const has=fs.filter(([k])=>p[k]||KEYS.includes(k));return has.length?`<details id="g${n}" ${closedDetails.has('g'+n)?'':'open'}><summary><b>${t}</b></summary><div style="margin-top:10px">${has.map(([k,l])=>`<div class="ans"><span class="mute">${esc(l)}</span>${p[k]?`<span>${esc(p[k])}</span><button data-act="copy" data-arg="" data-text="${esc(p[k])}" aria-label="Copy ${esc(l)}">Copy</button>`:'<span class="bad">Missing</span><a class="btn" href="#profile">Add</a>'}</div>`).join('')}</div></details>`:''}).join('')}</div>
@@ -353,13 +373,16 @@ function vProfile(){const p=S.profile,miss=KEYS.filter(k=>!p[k]).length;return `
   <div class="wrap"><section class="sec stackv"><h2>Resume</h2>${inp('profile.resume','Full resume text, with exact dates, employers and titles',{area:1,tall:1,ph:'Paste your resume, or load a PDF or Word file above'})}${busy('fill')}<div class="row"><button class="go" data-act="fill" data-needs="profile.resume" ${!p.resume||S.busy.fill?'disabled':''}>Fill blank fields from my resume</button></div></section>
   ${F.map(([t,fs])=>`<section class="sec stackv"><div><h2>${t}</h2>${t[0]==='V'?'<p class="mute small" style="margin-top:6px">Optional. Shown only on your copy sheet and never included in Claude\'s drafting.</p>':''}</div><div class="grid">${fs.map(([k,l,o,w])=>inp('profile.'+k,l,{opts:o,area:w,wide:w})).join('')}</div></section>`).join('')}
   <section class="sec stackv"><div><h2>Answer bank</h2><p class="mute small" style="margin-top:6px">Answers you approve here are reused word for word.</p></div>${(p.bank||[]).map((x,i)=>`<div class="grid" style="align-items:end"><div><label for="b-q-${i}">Question</label><input id="b-q-${i}" data-bind="profile.bank.${i}.q" value="${esc(x.q)}"></div><div><label for="b-a-${i}">Approved answer</label><textarea id="b-a-${i}" data-bind="profile.bank.${i}.a" style="min-height:44px">${esc(x.a)}</textarea></div><div><button data-act="delbank" data-arg="${i}">Remove</button></div></div>`).join('')}<div><button data-act="addbank">Add an answer</button></div></section>
-  <section class="sec"><p class="small"><b>Private to you.</b> Each person who opens this app sees only their own profile and jobs. Don't store passwords, Social Security, passport or bank numbers here. Type those into the employer's form yourself.</p></section></div>`}
+  <section class="sec"><p class="small">${disk?`<b>Saved only on this computer.</b> Your profile and jobs are files in the JobSearchAgent folder inside your user folder. New entries are never saved online, so back up that folder if you want one. The files aren't encrypted, so anyone who uses this computer account can open them.`:'<b>Not saved.</b> What you enter in this view is gone when you close or reload it.'} When you search, check your fit, write, draft answers or fill fields, the text needed for that is sent to Claude. Don't store passwords, Social Security, passport or bank numbers here. Type those into the employer's form yourself.</p>${disk?'<button data-act="folder" style="margin-top:14px">Show the folder</button>':''}</section></div>`}
+
+/* shown in the installed app until it may use the folder */
+function vGate(){const g=S.gate;return `<div class="band"><div class="wrap top"><h1>${g==='bad'?'Your saved data couldn\'t be opened':'Keep your data on this computer'}</h1>${g==='bad'?`<p>${esc(S.gateWhy)}</p><p>Nothing was changed. Fix or move that file, then try again.</p>`:`<p>Your profile, resume and jobs will be saved in a folder called JobSearchAgent inside your user folder. They are not saved online.</p><p>${g==='denied'?'File access is turned off for this app. Turn on full access to continue.':g==='unavailable'?'File access isn\'t available right now. Check that you are signed in to the Claude desktop app, then try again.':'Claude will ask you to allow full access, which covers all files and programs on this computer. This app uses it only for that folder. It asks again after each update to the app.'}</p>`}<div class="row" style="margin-top:20px"><button class="go" data-act="${g==='denied'?'access':'connect'}">${g==='denied'?'Change permission':g==='prompt'?'Allow and continue':'Try again'}</button></div></div></div>`}
 
 let shown='';
 function render(){
   deferred=false;const h=location.hash.slice(1)||'search',a=document.activeElement?.id,tab=h.startsWith('job-')?'applications':h;
   document.querySelectorAll('nav a').forEach(x=>x.hash==='#'+tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
-  if(!S.ready)return;
+  if(!S.ready){if(S.gate)view.innerHTML=vGate();return}
   view.innerHTML=h.startsWith('job-')?vJob(h.slice(4)):({applications:vApps,profile:vProfile}[h]||vSearch)();
   if(shown!==h){shown=h;scrollTo(0,0)}else if(a)document.getElementById(a)?.focus({preventScroll:true});
 }
@@ -392,21 +415,76 @@ document.addEventListener('change',async e=>{
 /* ---------- start ---------- */
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({draft:S.draft,adding:!!S.adding,step:S.step,pend:[...pending.keys()].map(p=>[p,body(p)??null])}));
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 async function start(d={}){
   Object.assign(S.draft,d.draft);S.adding=!!d.adding;Object.assign(S.step,d.step);
-  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
   use('sample').then(async s=>{sample=s;if(s){try{S.web=!!(await s.limits()).webSearch}catch{}}soft()});
   use('downloads').then(x=>{downloads=x;soft()});
   render();
-  const slow=setTimeout(()=>note('Your saved data is taking a while to load. Keep this open, and it will appear when the connection returns.'),10000);
-  const[D,U]=await Promise.all([use('db'),use('user')]);uid=await U?.id();
-  if(!D||!uid){clearTimeout(slow);S.ready=true;note('Nothing you enter here will be saved. Open the app in Claude while signed in to keep your work.');return render()}
-  db=D;const got=new Set,want=['profile','search','jobs'];
-  const arrive=(k,m)=>{if(!m.fromCache)got.add(k);if(!S.ready&&want.every(x=>got.has(x))){clearTimeout(slow);note('');S.ready=true;for(const[p,v]of d.pend||[]){if(p.startsWith('jobs/')){if(v)S.jobs[p.slice(5)]=v;else delete S.jobs[p.slice(5)]}else if(v)S[p]=v;save(p,1)}render()}else if(S.ready)soft()};
-  const dead=()=>{clearTimeout(slow);db=null;note('The connection to your saved data was lost. Reload the page before you change anything.')};
-  for(const k of['profile','search'])db.doc(`data/users/${uid}/${k}`).onSnapshot(s=>{const v=s.data()||{};if(!pending.has(k)&&canon(v)!==canon(S[k])){take(S[k],v)}else if(S.ready)return;arrive(k,s.metadata)},dead);
-  db.collection(`data/users/${uid}/lists/jobs`).onSnapshot(s=>{let ch=false;const ids=new Set;for(const x of s.docs){ids.add(x.id);if(pending.has('jobs/'+x.id))continue;const v=x.data();if(canon(v)!==canon(S.jobs[x.id])){take(S.jobs[x.id]??={},v);ch=true}}if(!s.metadata.fromCache)for(const id in S.jobs)if(!ids.has(id)&&!pending.has('jobs/'+id)){delete S.jobs[id];ch=true}if(ch||!S.ready)arrive('jobs',s.metadata)},dead);
+  held=d;
+  const slow=setTimeout(()=>note('This is taking a while to open. Keep it open a little longer.'),10000);
+  desktop=await use('desktop');clearTimeout(slow);note('');
+  if(desktop?.fs){icon();return connect()}
+  S.ready=true;render();
+  const state=await desktop?.install?.state().catch(()=>'');
+  const had=await Promise.race([online().then(x=>x.length>0,()=>false),pause(8000)]);
+  const why=(had?'What you entered before is still saved online, and the installed app will copy it to your computer. ':'')+'Nothing you enter here is saved. This app keeps your data only on your own computer, ';
+  if(state==='available')note(why+'so install it to keep your work.','install','Install as app');
+  else if(state==='installed'&&desktop.install.open)note(why+'so use the installed app.','install','Open the app');
+  else note(why+'so open it in the Claude desktop app, install it from there and use the installed app.');
 }
+/* asked: the person pressed the button, so Claude may show its permission dialog */
+async function connect(asked){
+  if(S.ready||connect.on)return;connect.on=true;
+  try{
+    let st=await desktop.permissions.state('full-access');
+    if(st==='prompt'&&asked)st=(await desktop.permissions.request(['full-access']))['full-access'];
+    if(st!=='granted'){S.gate=st;return}
+    await load();
+  }catch(e){S.gate='bad';S.gateWhy=e.plain||'The JobSearchAgent folder couldn\'t be read. '+(e.message||'')}
+  finally{connect.on=false;render()}
+  if(S.ready)bring();
+}
+async function load(){
+  disk=null;const fs=desktop.fs;await fs.mkdir(DIR+'/jobs',{recursive:true});disk=fs;
+  try{
+    const got={},jobs={};
+    const need=async p=>{try{return await read(p)}catch(e){throw fail(`${p}.json in the JobSearchAgent folder couldn't be read. It may be damaged or in use.`)}};
+    for(const k of['profile','search'])got[k]=await need(k)||{};
+    const ids=(await fs.readdir(DIR+'/jobs')).filter(x=>x.isFile&&/\.json$/.test(x.name)).map(x=>x.name.slice(0,-5)).filter(okId);
+    await Promise.all(ids.map(async id=>{const v=await need('jobs/'+id);if(v)jobs[id]=v}));
+    take(S.profile,got.profile);take(S.search,got.search);take(S.jobs,jobs);
+  }catch(e){disk=null;throw e}
+  S.gate='';S.ready=true;
+  for(const[p,v]of held.pend||[]){if(p.startsWith('jobs/')){if(v)S.jobs[p.slice(5)]=v;else delete S.jobs[p.slice(5)]}else if(v)S[p]=v;save(p,1)}
+}
+/* Earlier versions saved online. That store is only ever read here to copy it to this computer, and emptied when the person presses the button. moved.json remembers what was copied, so a job deleted later doesn't come back. */
+async function online(){
+  const[d,u]=await Promise.all([use('db'),use('user')]),id=await u?.id();if(!d||!id)return[];
+  const base=`data/users/${id}/`,refs=[];
+  for(const k of['profile','search']){const x=await d.doc(base+k).get();if(x.exists)refs.push([k,x.data(),d.doc(base+k)])}
+  for(const x of(await d.collection(base+'lists/jobs').limit(1000).get()).docs)refs.push(['jobs/'+x.id,x.data(),d.doc(base+'lists/jobs/'+x.id)]);
+  return refs;
+}
+const mark=v=>{let h=5381;const t=canon(v);for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return t.length+'-'+h};
+async function bring(){
+  try{
+    const old=await online();if(!old.length)return;
+    const moved=await read('moved')||{};let n=0;
+    for(const[p,v]of old){
+      if(moved[p]===mark(v))continue;
+      if(p.startsWith('jobs/')){const id=p.slice(5);if(!okId(id))continue;S.jobs[id]??=JSON.parse(JSON.stringify(v))}
+      else for(const k in v)if(S[p][k]==null||S[p][k]===''||(Array.isArray(S[p][k])&&!S[p][k].length))S[p][k]=JSON.parse(JSON.stringify(v[k]));
+      await write(p,body(p));if(canon(await read(p))!==canon(body(p)))throw fail('changed while copying');
+      moved[p]=mark(v);n++;
+    }
+    if(n){await write('moved',moved);soft()}
+    note((n?'What you had saved online is now on this computer. ':'')+'The online copy is still there.','forget','Delete the online copy');
+  }catch{note('Data you saved online earlier couldn\'t be copied to this computer. It is still online. Reload the app to try again.')}
+}
+/* don't lose the last keystrokes when the window closes */
+addEventListener('visibilitychange',()=>{if(document.hidden)for(const p of pending.keys()){clearTimeout(pending.get(p));flush(p)}});
+function icon(){try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#00463c';x.beginPath();x.roundRect(8,8,240,240,54);x.fill();x.strokeStyle='#e6f5c8';x.lineWidth=22;x.lineCap='round';x.beginPath();x.arc(112,112,54,0,7);x.moveTo(153,153);x.lineTo(196,196);x.stroke();x.strokeStyle='#ff6f59';x.lineWidth=16;x.lineJoin='round';x.beginPath();x.moveTo(90,113);x.lineTo(107,130);x.lineTo(136,96);x.stroke();desktop.app.dock.setIcon(c.toDataURL('image/png')).catch(()=>{})}catch{}}
 if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 }
 </script>

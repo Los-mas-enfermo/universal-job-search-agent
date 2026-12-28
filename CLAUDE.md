@@ -11,7 +11,7 @@ The live artifact and `app/index.html` do not sync by themselves. When the user 
 
 1. Read the live artifact first. If it differs from `app/index.html`, keep the live changes and bring them into the repo.
 2. Edit `app/index.html` and test it.
-3. Update the existing live artifact with the same file. Do not create a second artifact. Keep its capabilities: `db`, `user`, `downloads`, and `sample` with `webSearch: true`.
+3. Update the existing live artifact with the same file. Do not create a second artifact. Keep its capabilities: `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user`. `db` is there only so `online`, `bring` and `A.forget` can move data saved by earlier versions to the computer and delete it. Never write to it.
 4. Commit the same file to a branch and push it. Do not push to `main` or merge unless the user says so.
 5. Tell the user what changed in each place. If one copy could not be updated, say so plainly.
 
@@ -32,6 +32,7 @@ Update `README.md` when the files or features it describes change.
 
 ## Rules that do not change without the user asking
 
+* Saved data stays on the user's computer. The app saves only through `desktop.fs`, to files in `~/JobSearchAgent`, and must never save to online storage, even as a fallback. Where files aren't available, it says that nothing is saved.
 * Never submit an application. The user makes the final click.
 * Never invent facts about the candidate, a job, or a link. Flag what is missing.
 * Keep the resume and contact details out of web searches, and self-identification answers out of every prompt.
@@ -42,6 +43,7 @@ Update `README.md` when the files or features it describes change.
 ## Editing the app safely
 
 * It is one plain HTML file with no build step. Keep it readable: do not bundle or minify it.
-* People already have saved data. Keep the storage paths (`data/users/<id>/profile`, `data/users/<id>/search`, `data/users/<id>/lists/jobs/<id>`) and field names, or convert old data when it loads.
+* Saved data lives in `~/JobSearchAgent/profile.json`, `search.json` and `jobs/<id>.json`. Keep those paths and field names, or convert old files when they load. Never overwrite a file that couldn't be read.
+* The `full-access` permission is used only for that folder. Do not read other files or run programs. Every published version makes the user allow it again, so tell them.
 * Escape every value from saved data, files, or Claude with `esc()`, and link only to addresses that pass `link()`.
 * Check it at phone width and in dark mode.

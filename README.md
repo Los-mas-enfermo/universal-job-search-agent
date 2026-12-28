@@ -36,11 +36,15 @@ You can name a mode (`SEARCH`, `PREP`, or `APPLY`) or let the agent prompt you t
 
 ## App
 
-`app/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `db`, `user`, `downloads`, and `sample` with `webSearch: true`.
+`app/index.html` is built to run as a [Claude](https://claude.ai) artifact. It needs the artifact capabilities `desktop`, `downloads`, `sample` with `webSearch: true`, and `db` with `user` (only to move data saved online by earlier versions).
+
+**Your data stays on your computer.** Open the artifact in the Claude desktop app and choose **Install as app**. The installed app saves your profile, search and jobs as files in a `JobSearchAgent` folder inside your user folder, and nowhere online. The first time, and after each update, it asks for full access so it can write that folder. The files are not encrypted, and there is no other copy unless you back up the folder.
+
+In a browser or on a phone the app still works, but **nothing is saved**. Wherever it runs, searching, checking fit, writing, drafting answers and filling fields send the text they need to Claude.
 
 Opened straight from this repository or hosted elsewhere (GitHub Pages, for example), the page loads, but **nothing is saved** and the search, fit check, writing, and download features are unavailable, because Claude provides them.
 
-The file contains no personal data. Profiles and applications live in the artifact's private storage. Keep any files you export from it in `private/`.
+The file contains no personal data. Profiles and applications live in the `JobSearchAgent` folder on your computer. Keep any files you export from it in `private/`.
 
 ## Credits
 
