@@ -110,7 +110,10 @@ $handler = {
       if ($req.HttpMethod -eq 'PUT') { if (-not (Write-Whole $path $body $req.Headers['X-Version'])) { return Send-Problem 409 'changed' } }
       elseif ($req.HttpMethod -eq 'DELETE') { [IO.File]::Delete($path) }
       else { return Send-Problem 405 'method' }
-      Send-Json 200 @{ version = (Get-Version $path) }
+      # Another program may have saved in the instant after the swap. Its text differs, so don't pass its version off as this one's.
+      $version = Get-Version $path
+      if ($req.HttpMethod -eq 'PUT' -and [IO.File]::ReadAllText($path, $utf8) -cne $body) { return Send-Problem 409 'changed' }
+      Send-Json 200 @{ version = $version }
     } finally { [Threading.Monitor]::Exit($cfg.Lock) }
   }
 
