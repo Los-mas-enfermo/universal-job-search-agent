@@ -106,13 +106,24 @@ For `any-llm`, choose your model under **AI model** first.
 | Cover letter | A starter with a part for you to finish | Your model writes it |
 | Form questions | Looked up in your profile and answer bank | Drafted by your model |
 
-**Search** covers recent remote jobs on Remotive, Jobicy, We Work Remotely and Remote OK, and all jobs at any employers you list that use Greenhouse, Lever or Ashby. Local jobs come only from the employers you list. LinkedIn, Indeed and similar sites block apps, so the page gives you links that open your search there. Coverage is narrower than the Claude version's web search.
+**Search** takes about a minute and reads:
+
+* **Remote job boards:** Remote Rocketship, Himalayas, Remotive, Jobicy, We Work Remotely, Working Nomads and Remote OK.
+* **Employers' own job pages:** about 750 employers that use Greenhouse, Lever, Ashby or SmartRecruiters, plus any you add. The list is in [`shared/employers.js`](shared/employers.js). Local, hybrid and on-site jobs come only from these.
+
+It also looks for other names for the same job, so "CISO" finds "Chief Information Security Officer". Close neighbors, such as "Head of Security", are shown as a related title.
+
+Some limits come from the sites themselves:
+
+* Remote Rocketship gives apps only the first 10 matches of each search. Seeing the rest, and its direct links to employers' forms, takes a paid membership on its site.
+* Himalayas shares one free allowance among everyone, so it is sometimes too busy to answer. The page tells you when that happens.
+* LinkedIn, Indeed, USAJOBS and employers on Workday or iCIMS can't be searched from the app. The page gives you links that open your search there.
 
 **Models for `any-llm`:** Ollama or LM Studio on your own computer; OpenAI, Anthropic, Google Gemini, OpenRouter or any OpenAI-compatible address with a key; or any chat website by copy and paste, with no key.
 
 **Your data** is saved in the same `JobSearchAgent` folder in your user folder as the Claude version, so your profile and jobs appear in all of them. Use one at a time: `no-ai` and `any-llm` can't run together. Nothing is saved online, and:
 
-* Job boards may receive your job titles.
+* Job boards may receive your job titles and your country.
 * With an online model, the text for each request, such as your resume and the posting, goes to that provider. With a model on your computer it stays there. `no-ai` sends nothing to any model.
 * A key for an online model is saved only on your computer: encrypted for your account on Windows, or in your keychain on a Mac.
 
@@ -125,7 +136,7 @@ Not tested yet:
 * Macs with Apple chips.
 * The Safari app itself, and the steps for allowing the start file the first time on a Mac.
 * `any-llm` with a real AI model. The checks use a stand-in.
-* A live job search inside the running app. The code that reads each job board was checked separately against live listings in December 2026.
+* A live job search inside the running app on a Windows PC or a Mac. It was run against the live job boards in December 2026 with the Mac version's program on a Linux computer.
 
 ## Credits
 

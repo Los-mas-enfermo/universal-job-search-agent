@@ -52,6 +52,13 @@ test('reading a web page',async()=>{
   const moved=await get('https://github.com/github/gitignore/raw/main/README.md');assert.match(moved.headers.get('x-url'),/raw\.githubusercontent/);
   for(const u of['http://example.com/','https://localhost/','https://127.0.0.1/','https://[::1]/','https://10.0.0.1/','https://169.254.169.254/','file:///etc/passwd','https://github.com:8443/','-o/x'])assert.notEqual((await get(u)).status,200,u);
 });
+test('questions go only to Remote Rocketship',async()=>{
+  const ask=(url,body)=>s.api('fetch',{method:'POST',body:JSON.stringify({url,body})}),rocket='https://www.remoterocketship.com/api/openclaw/mcp/',q=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{_meta:{note:'é'}}});
+  for(const u of['https://github.com/','https://www.remoterocketship.com/','https://www.remoterocketship.com/api/openclaw/mcp/x','https://www.remoterocketship.com.evil.example/api/openclaw/mcp/'])assert.equal((await ask(u,q)).status,400,u);
+  const r=await ask(rocket,q);assert.equal(r.status,200,await r.clone().text());const t=await r.text();console.log('Remote Rocketship answered',r.headers.get('x-status'));
+  /* The site may turn away GitHub's computers, so only a normal answer is checked further */
+  if(r.headers.get('x-status')==='200')assert.match(t,/search_remote_jobs/);
+});
 test('the key is kept out of files and goes only where it was entered',async()=>{
   let r=await llm({key:KEY});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).hasKey,true);
   assert(!s.file('any-llm.json').includes(KEY));assert(!(await(await s.api('llm')).text()).includes(KEY));
