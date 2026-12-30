@@ -6,7 +6,7 @@ const{titleMatch,searchTerms}=await load('titles.js'),{EMPLOYERS}=await load('em
 const check=(want,kind,titles)=>{for(const t of titles)assert.equal(titleMatch(t,[want]),kind,`${want} / ${t}`)};
 
 test('a short form finds the long one, and the other way round',()=>{
-  check('CISO','exact',['CISO','Chief Information Security Officer','Chief Information Security Officer (CISO)','Vice President, Information Security & CISO','Field CISO','Deputy CISO']);
+  check('CISO','exact',['CISO','Chief Information Security Officer','Chief Information Security Officer (CISO)','Vice President, Information Security & CISO','Field CISO','Deputy CISO','vCISO']);
   check('Chief Information Security Officer','exact',['CISO','Interim CISO']);
   check('VP Engineering','exact',['Vice President of Engineering','SVP, Engineering']);
   check('software developer','exact',['Senior Software Engineer','SWE II']);check('front-end engineer','exact',['Frontend Engineer','Front End Engineer']);
