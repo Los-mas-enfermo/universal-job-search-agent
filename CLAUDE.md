@@ -36,7 +36,8 @@ When a rule changes in one, change it in the others in the same commit. The tabl
 | `STATUS`, `GROUPS`, `SITES`, `ANY`, `F`, `MD`, `KEYS` | `shared/data.js`, the same text |
 | `readMd`, `readCsv`, `FILES`, `toDocx`, `A.csv`, `A.mdout` | `shared/files.js` |
 | The views, saving and events | `shared/core.js` and `shared/style.css` |
-| Web search in `A.search` and `A.lookup` | `shared/jobs.js`, which reads job boards directly |
+| Web search in `A.search` and `A.lookup` | `shared/jobs.js`, which reads job boards directly, and `shared/employers.js`, the employers it checks |
+| Title variants planned by the prompt in `A.search` | `shared/titles.js`, which has abbreviations, equal titles and related titles |
 | The prompts | `any-llm/app.js`. `no-ai/match.js` has word-matching rules instead |
 
 A change to how the Claude app looks or works usually belongs in these versions too. Say so if you leave it out.
@@ -74,3 +75,4 @@ Update `README.md` when the files or features it describes change. Each main fol
 * Load nothing from the internet. The file readers are in `shared/vendor/`, unchanged from npm, with their licenses.
 * `no-ai/` must never call a model. It may reorder and look up what the user wrote, but not write new claims.
 * Job feeds have limits: Remotive allows two requests a minute, so feeds are kept for an hour. Keep the credit to each feed in the footer.
+* Remote Rocketship forbids reading its pages. Use only its connection for apps (`/api/openclaw/mcp/`), without going past the 10 matches it gives for free. That address is the only one `/api/fetch` may send a question to.

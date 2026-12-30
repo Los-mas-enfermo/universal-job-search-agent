@@ -167,10 +167,15 @@ my @CURL = ('curl', '-q', '-sS', '-g');
 
 # ---------- reading job boards and postings ----------
 sub fetch_page {
-    my $url = $JSON->decode($req->{body})->{url} // '';
+    my $ask = $JSON->decode($req->{body});
+    my $url = $ask->{url} // '';
+    my $question = $ask->{body} // '';
+    # Only Remote Rocketship's connection for apps takes a question. Everything else is just read.
+    return problem(400, 'That site cannot be asked questions.') if length $question && $url ne 'https://www.remoterocketship.com/api/openclaw/mcp/';
     $url = Encode::encode('UTF-8', $url);
     $url =~ s/([^\x21-\x7e])/sprintf '%%%02X', ord $1/ge;
     my $dir = File::Temp->newdir;
+    if (length $question) { open my $q, '>:raw', "$dir/question" or die "Couldn't write a temporary file\n"; print $q Encode::encode('UTF-8', $question); close $q }
     for (1 .. 6) {
         my ($scheme, $host, $p) = split_url($url);
         return problem(400, 'Only https links can be read.') unless $scheme && $scheme eq 'https' && $p == 443;
@@ -180,7 +185,9 @@ sub fetch_page {
         # --resolve holds curl to the addresses that were just checked
         my @cmd = (@CURL, '--proto', '=https', '--compressed', '--max-time', 25, '--max-filesize', 25 * 1024 * 1024,
             ($host =~ /^\[/ ? () : ('--resolve', "$host:443:" . join ',', map { /:/ ? "[$_]" : $_ } @ips)),
-            '-A', 'Mozilla/5.0 (compatible; job-search-agent)', '-H', 'Accept: text/html,application/json,application/xml;q=0.9,*/*;q=0.8',
+            '-A', 'Mozilla/5.0 (compatible; job-search-agent)',
+            (length $question ? ('-H', 'Content-Type: application/json', '-H', 'Accept: application/json, text/event-stream', '--data-binary', "\@$dir/question")
+                : ('-H', 'Accept: text/html,application/json,application/xml;q=0.9,*/*;q=0.8')),
             '-D', "$dir/head", '-o', "$dir/body", '--stderr', "$dir/err", '--url', $plain);
         unlink "$dir/head", "$dir/body";
         my $failed = system(@cmd) >> 8;
@@ -190,7 +197,7 @@ sub fetch_page {
         my ($code) = $last =~ m{\AHTTP/\S+\s+(\d{3})};
         $code ||= 502;
         my ($next) = $last =~ /^location:\s*(\S+)/im;
-        if ($code >= 300 && $code < 400 && defined $next) {
+        if ($code >= 300 && $code < 400 && defined $next && !length $question) {
             my ($base) = $plain =~ m{\A(https://[^/?]+)}i;
             if ($next =~ m{\A//}) { $next = "https:$next" }
             elsif ($next =~ m{\A/}) { $next = $base . $next }

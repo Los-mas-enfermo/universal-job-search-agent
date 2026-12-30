@@ -143,16 +143,23 @@ $handler = {
     try { $r.GetResponse() } catch { $e = Get-Cause $_.Exception; if ($e -is [Net.WebException] -and $e.Response) { $e.Response } else { throw $e } }
   }
   function Invoke-Fetch {
-    $uri = [Uri](ConvertFrom-Json (Read-Body)).url
+    $ask = ConvertFrom-Json (Read-Body); $uri = [Uri]$ask.url; $question = [string]$ask.body
+    # Only Remote Rocketship's connection for apps takes a question. Everything else is just read.
+    if ($question -and $uri.AbsoluteUri -cne 'https://www.remoterocketship.com/api/openclaw/mcp/') { return Send-Problem 400 'That site cannot be asked questions.' }
     for ($hop = 0; $hop -lt 6; $hop++) {
       if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or $uri.Port -ne 443) { return Send-Problem 400 'Only https links can be read.' }
       foreach ($ip in [Net.Dns]::GetHostAddresses($uri.DnsSafeHost)) { if (Test-Private $ip) { return Send-Problem 400 'That link points inside your own network, so it was not read.' } }
       $r = New-Request $uri 'GET'; $r.Timeout = 25000; $r.ReadWriteTimeout = 25000
       $r.UserAgent = 'Mozilla/5.0 (compatible; job-search-agent)'; $r.Accept = 'text/html,application/json,application/xml;q=0.9,*/*;q=0.8'
+      if ($question) {
+        $r.Method = 'POST'; $r.ContentType = 'application/json'; $r.Accept = 'application/json, text/event-stream'
+        $bytes = $utf8.GetBytes($question); $r.ContentLength = $bytes.Length
+        $to = $r.GetRequestStream(); $to.Write($bytes, 0, $bytes.Length); $to.Close()
+      }
       $answer = Get-Reply $r
       try {
         $code = [int]$answer.StatusCode; $next = $answer.Headers['Location']
-        if ($code -ge 300 -and $code -lt 400 -and $next) { $uri = New-Object Uri($uri, $next); continue }
+        if ($code -ge 300 -and $code -lt 400 -and $next -and -not $question) { $uri = New-Object Uri($uri, $next); continue }
         $in = $answer.GetResponseStream(); $all = New-Object IO.MemoryStream; $buffer = New-Object byte[] 65536
         while (($n = $in.Read($buffer, 0, $buffer.Length)) -gt 0) { $all.Write($buffer, 0, $n); if ($all.Length -gt 25MB) { return Send-Problem 413 'That page is too large to read.' } }
         $charset = $utf8
