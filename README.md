@@ -92,15 +92,27 @@ First, on GitHub, choose **Code**, then **Download ZIP**. Then follow the steps 
 3. The first time, macOS will say it can't check the file. Close that message, open **System Settings**, then **Privacy & Security**, scroll down and choose **Open Anyway**. If macOS asks whether Terminal may use the folder, allow it.
 4. The app opens in your browser. Keep the Terminal window open while you use it, and close it to stop.
 
+### Before your first search
+
+* In `any-llm`, choose your model under **AI model**.
+* Add your country under **Profile**, so remote jobs limited to other countries are left out.
+* Add your key skills to the search, so the best matches come first.
+
+### Getting a newer version
+
+Close the app's window, download the ZIP again and start the app from the new folder. Your profile and jobs are kept in a separate `JobSearchAgent` folder, so they carry over. You can delete the old project folder.
+
+### If something looks wrong
+
 If Safari shows the page without its colors, update macOS or use Chrome, Edge or Firefox.
 
-For `any-llm`, choose your model under **AI model** first.
+If a search finds little, read the line under the number of openings. It says how many listings were read, why some were dropped, and which job boards didn't answer.
 
 ### What they do
 
 | | `no-ai` | `any-llm` |
 |---|---|---|
-| Search | Reads job boards, ranks by matching words | Reads the same boards, then your model ranks them |
+| Search | Reads job boards and employers' pages, ranks by matching words, shows up to 40 | Reads the same places, then your model ranks the closest and shows up to 25 |
 | Fit check | Shows the closest line in your resume for each requirement | Your model compares them |
 | Resume | Moves your closest bullets first, changes no facts | Your model rewrites it for the job |
 | Cover letter | A starter with a part for you to finish | Your model writes it |
@@ -111,12 +123,13 @@ For `any-llm`, choose your model under **AI model** first.
 * **Remote job boards:** Remote Rocketship, Himalayas, Remotive, Jobicy, We Work Remotely, Working Nomads and Remote OK.
 * **Employers' own job pages:** about 750 employers that use Greenhouse, Lever, Ashby or SmartRecruiters, plus any you add. The list is in [`shared/employers.js`](shared/employers.js). Local, hybrid and on-site jobs come only from these.
 
-It also looks for other names for the same job, so "CISO" finds "Chief Information Security Officer". Close neighbors, such as "Head of Security", are shown as a related title.
+It also looks for other names for the same job, so "CISO" finds "Chief Information Security Officer". Close neighbors, such as "Head of Security", are marked "Related title" and ranked lower. In `any-llm`, your model also suggests titles to look for.
 
 Some limits come from the sites themselves:
 
 * Remote Rocketship gives apps only the first 10 matches of each search. Seeing the rest, and its direct links to employers' forms, takes a paid membership on its site.
 * Himalayas shares one free allowance among everyone, so it is sometimes too busy to answer. The page tells you when that happens.
+* Large SmartRecruiters employers list thousands of jobs, so only the newest 200 matches for each title are read.
 * LinkedIn, Indeed, USAJOBS and employers on Workday or iCIMS can't be searched from the app. The page gives you links that open your search there.
 
 **Models for `any-llm`:** Ollama or LM Studio on your own computer; OpenAI, Anthropic, Google Gemini, OpenRouter or any OpenAI-compatible address with a key; or any chat website by copy and paste, with no key.
@@ -129,14 +142,16 @@ Some limits come from the sites themselves:
 
 ### What has been tested
 
-GitHub starts both apps on a Windows machine (in Edge) and an Intel Mac (in WebKit, the engine behind Safari) for every pull request and every change to `main`. It checks that they open, save your work, protect your files and saved key, and can read a web page.
+GitHub starts both apps on a Windows machine (in Edge) and an Intel Mac (in WebKit, the engine behind Safari) for every pull request and every change to `main`. It checks that they open, save your work, protect your files and saved key, can read a web page and can reach Remote Rocketship. It also checks which job titles count as the same job.
+
+In December 2026, full searches were run against the live job boards in the `no-ai` app, using the Mac version's program on a Linux computer. The project's owner also reported the new search working on their own computer.
 
 Not tested yet:
 
 * Macs with Apple chips.
 * The Safari app itself, and the steps for allowing the start file the first time on a Mac.
 * `any-llm` with a real AI model. The checks use a stand-in.
-* A live job search inside the running app on a Windows PC or a Mac. It was run against the live job boards in December 2026 with the Mac version's program on a Linux computer.
+* A full live search as part of the automatic checks. Job boards change, so one can stop answering without the checks noticing.
 
 ## Credits
 

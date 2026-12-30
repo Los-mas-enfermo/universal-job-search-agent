@@ -69,10 +69,12 @@ Update `README.md` when the files or features it describes change. Each main fol
 * `windows/server.ps1` must run on Windows PowerShell 5.1 with nothing installed. Keep it plain ASCII, and avoid syntax and .NET types that only newer versions have. Keep the `.cmd` files with CRLF line endings.
 * `macos/server.pl` must run on the Perl and curl that come with macOS, using only Perl's core modules. Keep the `.command` files executable, with LF line endings.
 * Keys for online models are encrypted for the Windows account, or kept in the Mac's keychain. Never put one in a file as plain text, or in a command's arguments.
-* `tests/` holds checks for the servers and pages. GitHub runs them on real Windows and Mac machines for every pull request.
+* `tests/` holds checks for the servers, the pages and title matching. Add a case to `tests/titles.test.mjs` when a rule in `shared/titles.js` changes. GitHub runs them on real Windows and Mac machines for every pull request.
 * The server answers only `localhost`, needs the page's token for every `/api/` call, refuses links into the user's own network, and sends a saved key only to the address it was entered for. Keep those checks.
 * All versions read and write the same files in `~/JobSearchAgent`, so keep field names the same. The server refuses to overwrite a file that changed since the page read it.
 * Load nothing from the internet. The file readers are in `shared/vendor/`, unchanged from npm, with their licenses.
 * `no-ai/` must never call a model. It may reorder and look up what the user wrote, but not write new claims.
 * Job feeds have limits: Remotive allows two requests a minute, so feeds are kept for an hour. Keep the credit to each feed in the footer.
+* Himalayas shares one keyless allowance among everyone, so a 429 from it is normal. Show the "too many visitors" message and don't retry.
+* Every name in `shared/employers.js` was checked live. Check that a new one answers with open jobs before adding it, and update the count in the READMEs if it changes much.
 * Remote Rocketship forbids reading its pages. Use only its connection for apps (`/api/openclaw/mcp/`), without going past the 10 matches it gives for free. That address is the only one `/api/fetch` may send a question to.

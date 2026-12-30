@@ -1,6 +1,6 @@
 # The app that uses an AI model you choose
 
-It finds jobs on public job boards. Your AI model then ranks them, checks your fit, and writes your resume, cover letter and answers. The model can run on your own computer or online, or you can copy and paste with any chat website.
+It finds jobs on public job boards and about 750 employers' own job pages. Your AI model then ranks them, checks your fit, and writes your resume, cover letter and answers. The model can run on your own computer or online, or you can copy and paste with any chat website.
 
 **Don't open the files here.** Start the app from the [`windows`](../windows) or [`macos`](../macos) folder, then choose your model under **AI model**.
 
